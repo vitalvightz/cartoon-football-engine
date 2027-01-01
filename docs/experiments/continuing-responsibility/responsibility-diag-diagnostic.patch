@@ -1,0 +1,43 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -295,7 +295,7 @@
+ struct Places {
+     float x[ALL], y[ALL], near[ALL], counts[ALL]; int n = SIDE;       // near: square of how far the closest team-mate will be. From SIDE on: their men, from 2 m goal side of them
+     float mine_x, mine_y, kept;        // his own, and what is left open with him in it
+-    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine) : mine_x(mine.x), mine_y(mine.y) {
++    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine, float extra_marks = 0) : mine_x(mine.x), mine_y(mine.y) {
+         const Shape& shape = ours ? team.with : team.without; float sum = 0; const float on = carries(1), ball = far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE), men = W.men*(.25f+s.rated.marking);
+         auto looked_after = [&](int p) { near[p] = 1e6f; for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) { float dx = now.x[j]+now.vx[j]*on-x[p], dy = now.y[j]+now.vy[j]*on-y[p]; near[p] = std::min(near[p], dx*dx+dy*dy); } };
+         for (int p = 1; p < SIDE; p++) {
+@@ -303,9 +303,9 @@
+             counts[p] = ours ? 1 : danger(LONG-x[p], WIDE-y[p]); sum += counts[p]*.1f;     // without the ball the places in front of goal count most
+         }
+         for (int p = 1; p < SIDE; p++) counts[p] /= sum;
+-        if (!ours) for (int i = SIDE+1; i < ALL; i++) if (i != m.holder && m.sees.playing[i]) {
++        if (!ours || extra_marks > 0) for (int i = SIDE+1; i < ALL; i++) if (i != m.holder && m.sees.playing[i]) {
+             const int p = n++; x[p] = now.x[i]+now.vx[i]*on; y[p] = now.y[i]+now.vy[i]*on; const float d = far(x[p], y[p], 0, MIDDLE)+.1f, f = std::min(2.f, d)/d; x[p] -= x[p]*f; y[p] += (MIDDLE-y[p])*f; looked_after(p);
+-            counts[p] = men*danger(LONG-x[p], WIDE-y[p])/THREAT*likely(ball-d, BEHIND);       // further off than the ball it has to go back to him first
++            counts[p] = (ours ? extra_marks : 1)*men*danger(LONG-x[p], WIDE-y[p])/THREAT*likely(ball-d, BEHIND);       // further off than the ball it has to go back to him first
+         }
+         kept = s.me ? left_open(mine.x, mine.y) : 0;
+     }
+@@ -500,7 +500,9 @@
+     float strict = g.strict*(.5f+r.teamwork)*(s.me ? 1.f : 2.5f), tired = (1.5f-r.work_rate)*(1+2*s.tired);
+     // A side that has just won it often loses it again (BACK_AGAIN). Until that has worn off, his place for if it goes back counts too, by that chance.
+     const float back = m.side_on_ball > 0 ? BACK_AGAIN*std::exp(-since*since/(SURE_BY*SURE_BY)) : 0;
+-    const Places places(m, s, team, n, m.side_on_ball > 0, {m.place_x, m.place_y}); std::optional<Places> if_lost; if (back > .02f) if_lost.emplace(m, s, team, n, false, belongs(m, s, team, n, false));
++    const Places places(m, s, team, n, m.side_on_ball > 0, {m.place_x, m.place_y});
++    std::optional<Places> with_marks;
++    if (notes && m.side_on_ball > 0 && loose) with_marks.emplace(m, s, team, n, true, Point{m.place_x,m.place_y}, 1-p_without); std::optional<Places> if_lost; if (back > .02f) if_lost.emplace(m, s, team, n, false, belongs(m, s, team, n, false));
+     auto costs = [&](float x, float y) { const float c = places.costs(!s.me, x, y); return if_lost ? c+back*(if_lost->costs(!s.me, x, y)-c) : c; };
+     float held[2] = {0, 0};
+     auto weigh = [&](Kind kind, float x, float y, float pace, float gain) {
+@@ -511,6 +513,8 @@
+         float v = std::min(s.legs.top*pace, std::sqrt(s.legs.accel*way.d)), dvx = way.ux*v-s.vx, dvy = way.uy*v-s.vy;       // what has to change about how he is moving
+         Option q{kind, NOBODY, x, y, pace, 0, gain, W.leaving*ORDINARY_ATTACK*strict*open, W.running*tired*(d+W.turning*(dvx*dvx+dvy*dvy+(way.v[1] > 0 ? 0 : v*v)))};       // a metre costs a body much the same at any pace, starting and turning as much as many more (Osgnach et al. 2010, 10.1249/MSS.0b013e3181ae5cfd). A man who pulls up has to get going again: with no hurry he glides there
+         q.worth = q.gain-q.price-q.effort;
++        if(notes && with_marks) {float added=0;for(int h=0;h<2;h++)added+=.5f*(1-held[h])*(with_marks->costs(!s.me,way.x[h],way.y[h])-places.costs(!s.me,way.x[h],way.y[h]));const float extra=(back>.02f?1-back:1)*W.leaving*ORDINARY_ATTACK*strict*added;std::fprintf(stderr,"MARKS,%.5f,%d,%d,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f\n",now,s.me,int(kind),x,y,pace,q.worth,q.price,extra);}
++
+         if(notes) std::fprintf(stderr,"OPTION,%.5f,%d,%d,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f\n",now,s.me,int(kind),x,y,pace,held[0],held[1],gain,q.price,q.effort,q.worth,way.x[1]);
+ 
+         if (notes && now < .2 && (s.me==2 || s.me==3) && has>=SIDE) for(int h=0;h<2;h++) {float off=far(way.x[h],way.y[h],places.mine_x,places.mine_y); std::fprintf(stderr,"PLACE,%.5f,%d,%d,%d,%.4f,%.4f,%.4f,%.5f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f",now,s.me,k,h,x,y,pace,held[h],q.worth,q.gain,q.price,q.effort,off,places.costs(false,way.x[h],way.y[h]));places.detail(way.x[h],way.y[h]);std::fprintf(stderr,"\n");}

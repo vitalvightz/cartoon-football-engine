@@ -1,0 +1,13 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -430,6 +430,10 @@
+     // Winning the race is worth nothing to a man who was offside when it was played: by the chance that he was, it is theirs.
+     float p_without = loose ? likely(ours_leads(n, false)+n.start, n.out)*(1-m.beyond[n.mate]) : mine, p_with = loose ? likely(ours_leads(n, true)+n.start, n.out)*(1-m.beyond[n.first_me < n.first_mates ? s.me : n.mate]) : mine;
+     if(notes) std::fprintf(stderr,"DISC,%.5f,%d,%d,%d,%.8f,%.8f,%.8f,%.8f,%.8f,%.8f\n",now,s.me,m.holder,m.side_on_ball,p_without,p_with,n.t_me,n.t_mates,n.t_them,m.place_x);
++    if(notes && s.me==3 && m.holder>=SIDE && (std::fabs(now-9.975f)<.0001f || std::fabs(now-9.375f)<.0001f)) {
++        Moment observed; observed.imagine(moment(m,n,s.me,0,m.holder,{m.sees.ball_x,m.sees.ball_y}),Taste{1,.05f});
++        for(int w=Moment::EACH;w<Moment::CARRY;w++) if(observed.on[w]) {for(int j=1;j<SIDE;j++) {const Protection a=observed.protection(j,w); std::fprintf(stderr,"SCREEN,%.5f,%d,%d,%d,%.6f,%.6f,%.6f,%.6f,%.6f\n",now,s.me,j,w,a.certainty,a.pressure,a.delay,a.screen,a.stop);}}
++    }
+     Imagined im; im.taste[0].waits = im.taste[1].waits = .1f*g.tempo;
+     im.taste[0].keeper_loss = mine && !s.me && !m.sees.restart && m.sees.in_hands == NOBODY;
+     im.taste[0].loss = (1.7f-1.4f*g.risk)*(1+fresh*(.6f-1.2f*g.on_win));

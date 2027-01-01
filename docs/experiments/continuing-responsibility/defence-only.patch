@@ -1,0 +1,64 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -295,7 +295,8 @@
+ struct Places {
+     float x[ALL], y[ALL], near[ALL], counts[ALL]; int n = SIDE;       // near: square of how far the closest team-mate will be. From SIDE on: their men, from 2 m goal side of them
+     float mine_x, mine_y, kept;        // his own, and what is left open with him in it
+-    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine) : mine_x(mine.x), mine_y(mine.y) {
++    bool route_known[ALL] = {}; float mark_distance[ALL][SIDE], mark_delay[ALL][SIDE];
++    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine, const Moment* defence = nullptr, float extra_marks = 0) : mine_x(mine.x), mine_y(mine.y) {
+         const Shape& shape = ours ? team.with : team.without; float sum = 0; const float on = carries(1), ball = far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE), men = W.men*(.25f+s.rated.marking);
+         auto looked_after = [&](int p) { near[p] = 1e6f; for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) { float dx = now.x[j]+now.vx[j]*on-x[p], dy = now.y[j]+now.vy[j]*on-y[p]; near[p] = std::min(near[p], dx*dx+dy*dy); } };
+         for (int p = 1; p < SIDE; p++) {
+@@ -303,15 +304,38 @@
+             counts[p] = ours ? 1 : danger(LONG-x[p], WIDE-y[p]); sum += counts[p]*.1f;     // without the ball the places in front of goal count most
+         }
+         for (int p = 1; p < SIDE; p++) counts[p] /= sum;
+-        if (!ours) for (int i = SIDE+1; i < ALL; i++) if (i != m.holder && m.sees.playing[i]) {
++        float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS];
++        if (defence) defence->weigh(chance, good, harm);
++        if (!ours || extra_marks > 0) for (int i = SIDE+1; i < ALL; i++) if (i != m.holder && m.sees.playing[i]) {
+             const int p = n++; x[p] = now.x[i]+now.vx[i]*on; y[p] = now.y[i]+now.vy[i]*on; const float d = far(x[p], y[p], 0, MIDDLE)+.1f, f = std::min(2.f, d)/d; x[p] -= x[p]*f; y[p] += (MIDDLE-y[p])*f; looked_after(p);
+-            counts[p] = men*danger(LONG-x[p], WIDE-y[p])/THREAT*likely(ball-d, BEHIND);       // further off than the ball it has to go back to him first
++            counts[p] = (ours ? extra_marks : 1)*men*danger(LONG-x[p], WIDE-y[p])/THREAT*likely(ball-d, BEHIND);       // further off than the ball it has to go back to him first
++            // The ordinary geometric marker is only a potential helper. Where an existing
++            // receiver route is credible, its forecast of being goal-side after arrival
++            // says how much of that protection can be relied upon; don't count it as certain.
++            if (defence) {
++                int w = (i-SIDE)*Moment::EACH, best = -1; float value = 0;
++                for (int a=w;a<w+Moment::EACH;a++) if (defence->on[a] && chance[a]*good[a]>value) best=a,value=chance[a]*good[a];
++                if (best >= 0) {
++                    route_known[p]=true;
++                    for(int j=1;j<SIDE;j++) { const float dx=now.x[j]+now.vx[j]*on-x[p],dy=now.y[j]+now.vy[j]*on-y[p];
++                        mark_distance[p][j]=std::sqrt(1+(dx*dx+dy*dy)/(MINDS*MINDS))-1;
++                        mark_delay[p][j]=(j!=s.me && m.sees.playing[j])?defence->holds[j][best]:0;
++                    }
++                }
++            }
+         }
+         kept = s.me ? left_open(mine.x, mine.y) : 0;
+     }
++    float open_at(int p,float mx,float my) const {
++        const float dx=mx-x[p],dy=my-y[p],d=dx*dx+dy*dy,g=p<SIDE?GUARDS:MINDS;
++        if (!route_known[p]) return std::sqrt(1+std::min(near[p],d)/(g*g))-1;
++        const float own=std::sqrt(1+d/(g*g))-1; float open=own;
++        for(int j=1;j<SIDE;j++) open=std::min(open,own+mark_delay[p][j]*(mark_distance[p][j]-own));
++        return open;
++    }
+     float left_open(float mx, float my) const {
+         float open = 0;
+-        for (int p = 1; p < n; p++) { float dx = mx-x[p], dy = my-y[p], d = std::min(near[p], dx*dx+dy*dy), g = p < SIDE ? GUARDS : MINDS; open += counts[p]*(std::sqrt(1+d/(g*g))-1); }       // near enough is near enough; from further off it is empty for as long as it takes to run there
++        for (int p = 1; p < n; p++) open += counts[p]*open_at(p,mx,my);
+         return open;
+     }
+     void detail(float px,float py) const {
+@@ -500,7 +524,8 @@
+     float strict = g.strict*(.5f+r.teamwork)*(s.me ? 1.f : 2.5f), tired = (1.5f-r.work_rate)*(1+2*s.tired);
+     // A side that has just won it often loses it again (BACK_AGAIN). Until that has worn off, his place for if it goes back counts too, by that chance.
+     const float back = m.side_on_ball > 0 ? BACK_AGAIN*std::exp(-since*since/(SURE_BY*SURE_BY)) : 0;
+-    const Places places(m, s, team, n, m.side_on_ball > 0, {m.place_x, m.place_y}); std::optional<Places> if_lost; if (back > .02f) if_lost.emplace(m, s, team, n, false, belongs(m, s, team, n, false));
++    const Moment* defence=im.worth_it[1]? &im.at[1][0] : nullptr;
++    const Places places(m, s, team, n, m.side_on_ball > 0, {m.place_x, m.place_y}, defence); std::optional<Places> if_lost; if (back > .02f) if_lost.emplace(m, s, team, n, false, belongs(m, s, team, n, false), defence);
+     auto costs = [&](float x, float y) { const float c = places.costs(!s.me, x, y); return if_lost ? c+back*(if_lost->costs(!s.me, x, y)-c) : c; };
+     float held[2] = {0, 0};
+     auto weigh = [&](Kind kind, float x, float y, float pace, float gain) {
