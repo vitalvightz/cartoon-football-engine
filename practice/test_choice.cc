@@ -312,7 +312,35 @@ static void keeper_recovery_forecast() {
     }
 }
 
+// A shared defensive responsibility can be ahead of the nominal ball-relative
+// place while teammates are still useful there. The ball and uncertainty
+// constrain that reference; it is not a movement assignment.
+static void coordinated_depth() {
+    Mind m; begin(m,1); m.holder=20; m.sees.ball_x=32; m.sees.ball_y=34;
+    Self s{}; s.me=2; s.x=16; s.y=34; s.legs=ORDINARY;
+    TeamPlan plan{}; Now n{};
+    for (int i=0;i<ALL;i++) {
+        m.sees.playing[i]=true; n.x[i]=i<SIDE ? 28 : 40; n.y[i]=5+2*i;
+        if (i>0 && i<SIDE) plan.without.dx[i]=i<=3 ? -12 : 3;
+    }
+    n.x[1]=20; n.x[2]=16; n.x[3]=22;
+    auto price=[&](bool ours=false) { return Places(m,s,plan,n,ours,{5,34}); };
+    const auto line=price();
+    assert(line.mine_x>5 && line.mine_x<20 && line.x[1]==line.mine_x && line.x[3]==line.mine_x);
+    assert(line.x[4]==20); // other shape lines keep their original reference
+    n.vx[1]=-4; const auto recovering=price(); assert(recovering.mine_x<line.mine_x && recovering.mine_x>=5);
+    n.vx[1]=0; s.x=22; assert(price().mine_x==5); s.x=16; n.doubt[1]=16; assert(price().mine_x<line.mine_x); n.doubt[1]=0;
+    n.x[1]=4; assert(price().mine_x==5); n.x[1]=20;
+    m.sees.ball_x=4; assert(price().mine_x==5); m.sees.ball_x=32;
+    m.holder=NOBODY; assert(price().mine_x==5); m.holder=20;
+    m.sees.restart=2; assert(price().mine_x==5); m.sees.restart=0;
+    assert(price(true).mine_x==5); s.me=6; assert(price().mine_x==5);
+    s.me=0; assert(price().mine_x==5); s.me=2;
+    m.sees.playing[1]=m.sees.playing[3]=false; assert(price().mine_x==5);
+}
+
 int main() {
+    coordinated_depth();
     keeper_recovery_forecast();
     keeper_loss_judgement();
     keeper_next_shooter_judgement();

@@ -296,9 +296,27 @@ struct Places {
     float mine_x, mine_y, kept;        // his own, and what is left open with him in it
     Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine) : mine_x(mine.x), mine_y(mine.y) {
         const Shape& shape = ours ? team.with : team.without; float sum = 0; const float on = carries(1), ball = far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE), men = W.men*(.25f+s.rated.marking);
+        // A defender's place belongs to a unit that has not necessarily got
+        // back to its ball-relative shape yet. Do not price an isolated drop
+        // as returning to duty when his peers can still hold useful depth.
+        if (!ours && s.me && m.holder >= SIDE && !m.sees.restart && m.sees.in_hands == NOBODY) {
+            float rear = LONG; bool back = true, peer = false;
+            for (int j = 1; j < SIDE; j++) if (m.sees.playing[j]) {
+                back &= shape.dx[j] >= shape.dx[s.me];
+                if (j != s.me && shape.dx[j] == shape.dx[s.me]) {
+                    const float blur = now.doubt[j]+2*on*now.both[j]+on*on*now.doubt_v[j]+strays_by(1);
+                    rear = std::min(rear, now.x[j]+now.vx[j]*on-std::sqrt(std::max(0.f, blur)));
+                    peer = true;
+                }
+            }
+            // If the ball has passed that depth, the shared position provides
+            // no reason to stay ahead of it. Tactical value can still justify
+            // a deeper cover or stepping out; no action is forced.
+            if (back && peer && s.x < rear) mine_x = std::max(mine.x, std::min(rear, m.sees.ball_x+now.vx[m.holder]*on));
+        }
         auto looked_after = [&](int p) { near[p] = 1e6f; for (int j = 1; j < SIDE; j++) if (j != s.me && m.sees.playing[j]) { float dx = now.x[j]+now.vx[j]*on-x[p], dy = now.y[j]+now.vy[j]*on-y[p]; near[p] = std::min(near[p], dx*dx+dy*dy); } };
         for (int p = 1; p < SIDE; p++) {
-            x[p] = clamp(mine.x+shape.dx[p]-shape.dx[s.me], 2, 103); y[p] = clamp(mine.y+shape.dy[p]-shape.dy[s.me], 1, 67); looked_after(p);
+            x[p] = clamp((shape.dx[p] == shape.dx[s.me] ? mine_x : mine.x)+shape.dx[p]-shape.dx[s.me], 2, 103); y[p] = clamp(mine.y+shape.dy[p]-shape.dy[s.me], 1, 67); looked_after(p);
             counts[p] = ours ? 1 : danger(LONG-x[p], WIDE-y[p]); sum += counts[p]*.1f;     // without the ball the places in front of goal count most
         }
         for (int p = 1; p < SIDE; p++) counts[p] /= sum;
@@ -306,7 +324,7 @@ struct Places {
             const int p = n++; x[p] = now.x[i]+now.vx[i]*on; y[p] = now.y[i]+now.vy[i]*on; const float d = far(x[p], y[p], 0, MIDDLE)+.1f, f = std::min(2.f, d)/d; x[p] -= x[p]*f; y[p] += (MIDDLE-y[p])*f; looked_after(p);
             counts[p] = men*danger(LONG-x[p], WIDE-y[p])/THREAT*likely(ball-d, BEHIND);       // further off than the ball it has to go back to him first
         }
-        kept = s.me ? left_open(mine.x, mine.y) : 0;
+        kept = s.me ? left_open(mine_x, mine_y) : 0;
     }
     float left_open(float mx, float my) const {
         float open = 0;
