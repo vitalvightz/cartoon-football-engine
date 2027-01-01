@@ -126,6 +126,8 @@ Partial: physical, technical, mental, hidden and fatigue effects. Confirm each m
 
 ## Phase 7 — Player and tactical intelligence
 
+**Defensive partnerships (1 January):** one CB–CB conditional forecast experiment rejected before the ordinary-match gate. Across 440 paired short live coaching starts, 439 paths/events unchanged; intended partner selected only 2/24 mixed and 3/24 pure positive inspected thoughts. One tiny tactical-value change alters CDM commitment and worsens a keeper-out passage. No runtime retained; the capability remains open. Resume only with observable identification of the relevant neighbouring threat/responsibility, including reciprocal action; no parameter tuning or further implementation without review. [Evidence](experiments/centre-back/partnership/RESULTS.md).
+
 Current individual-position priority is coaching the established brain on the practice pitch, subject to the gate at the top. Read the relevant [brain map](PLAYER_INTELLIGENCE_MAP.md), [nine-step order](PLAYER_INTELLIGENCE_ORDER.md), [handoff](PLAYER_INTELLIGENCE_HANDOFF.md) and [research index](RESEARCH_INDEX.md). Preserve verified perception, imperfect prediction, decision-making, support/recovery and realistic variability. Remaining team/role intelligence and full body integration are partial. No duplicate systems, hardcoded tactical outcomes or private intentions. [Historical phase detail](history/roadmap/PHASES_6_TO_10_2026-12-31.md#phase-7--player-and-tactical-intelligence).
 
 ## Phase 8 — Human behaviour and match realism

@@ -1,0 +1,51 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -335,7 +335,7 @@
+ };
+ // A visible partner's continuing cover is not guaranteed. Reuse the generic
+ // ball-directed forecast component, not a new destination or marking assignment.
+-struct Partner { int who = NOBODY; float confidence = 0; Shift pull; };
++struct Partner { int who = NOBODY; float confidence = 0; Shift pull; float max_response=0; int options=0; };
+ static Partner partner_cover(const Mind& m, const Self& s, const Now& n, const Shift* shifts, Point to, float arrives, float confidence) {
+     Partner partner;
+     for (int i=1;i<SIDE;i++) if (i!=s.me && m.sees.playing[i]) {
+@@ -392,7 +392,7 @@
+                     const float takes_over=std::max(0.f,b.holds[s.me][Moment::HERE]*(1-b.rush[s.me])-before);
+                     const float w=im.partner.confidence*takes_over;
+                     if (w>0) {
+-                        const int j=SIDE+im.partner.who; const Shift& p=im.partner.pull; // scene is viewed from the opposition end
++                        const int j=SIDE+im.partner.who; const Shift& p=im.partner.pull; im.partner.max_response=std::max(im.partner.max_response,w*std::hypot(p.x,p.y)); im.partner.options++; // scene is viewed from the opposition end
+                         b.move(j,clamp(b.s.x[j]+w*p.x,0,LONG),clamp(b.s.y[j]+w*p.y,0,WIDE),clamp(b.s.vx[j]+w*p.vx,-8,8),clamp(b.s.vy[j]+w*p.vy,-8,8),&undo,true);
+                     }
+                 }
+@@ -608,6 +608,7 @@
+         const Way way(s, best.x, best.y, best.pace); int side = p_without > .5f ? 0 : 1; for (int h = 0; h < 2; h++) { note(*notes, h, AHEAD[h], im.at[side][h].s, side); notes->next_x[h][s.me] = way.x[h]; notes->next_y[h][s.me] = way.y[h]; }
+         if (im.worth_it[0]) note_press(*notes, im.at[0][0]);
+         if (im.worth_it[1]) note_risks(*notes, im.at[1][0]);
++        notes->partner=im.partner.who; notes->partner_weight=im.partner.confidence; notes->partner_response=im.partner.max_response; notes->partner_options=im.partner.options;
+     }
+     shout.mine = best.kind == Kind::win && loose;
+     if (!(m.started && best.kind == m.doing.kind && far(best.x, best.y, m.doing.x, m.doing.y) < .5f)) m.chosen_at = now;
+--- a/practice/mind/mind.hpp
++++ b/practice/mind/mind.hpp
+@@ -90,7 +90,8 @@
+     float doubt, sure, look_x, look_y; int looks_at;
+     float unsure[ALL+1], matters[ALL+1], ball_age, takes_in, wandered, comes; Sight sight[ALL+1];     // unsure: m, how far out he may well be about each, and the ball. wandered: share of his attention lost to a lapse. comes: as in Mind
+     int future_holder = NOBODY; float future_weight = 0;
+-    int future_candidate = NOBODY; float candidate_weight = 0;    // optional alternative holder; not a private plan or calibrated probability
++    int future_candidate = NOBODY; float candidate_weight = 0;
++    int partner = NOBODY; float partner_weight=0, partner_response=0; int partner_options=0;    // optional alternative holder; not a private plan or calibrated probability
+ };
+ void begin(Mind&, uint32_t seed);
+ // Has anything happened to make him think again? If so he does, and doing changes.
+--- a/practice/lab.py
++++ b/practice/lab.py
+@@ -27,7 +27,7 @@
+ Option=struct('Option',[('kind',i8),('who',i8),('x',f),('y',f),('pace',f),('worth',f),('gain',f),('price',f),('effort',f)])
+ Thought=struct('Thought',[('t',f),('who',i8),('holder',i8),('side_on_ball',i8),('drew',i8),('chose',Option),('nearly',Option),('stay',Option),('place_x',f),('place_y',f),('followed',f),('alone',f),('mates',f),('sees',C.c_int16*46)])
+ Notes=struct('Notes',[('n',i32),('chosen',i32),('holder',i32),('next_holder',i32*2),('kept',C.c_bool),('playing',C.c_bool*ALL),('options',Option*64),('felt',f*64),('x',f*ALL),('y',f*ALL),('age',f*ALL),('ball_x',f),('ball_y',f),('when',f*2),('next_x',f*(2*ALL)),('next_y',f*(2*ALL)),
+-    ('press',f*SIDE),('risk',f*SIDE),('risk_x',f*SIDE),('risk_y',f*SIDE),('doubt',f),('sure',f),('look_x',f),('look_y',f),('looks_at',i32),('unsure',f*(ALL+1)),('matters',f*(ALL+1)),('ball_age',f),('takes_in',f),('wandered',f),('comes',f),('sight',i8*(ALL+1)),('future_holder',i32),('future_weight',f),('future_candidate',i32),('candidate_weight',f)])
++    ('press',f*SIDE),('risk',f*SIDE),('risk_x',f*SIDE),('risk_y',f*SIDE),('doubt',f),('sure',f),('look_x',f),('look_y',f),('looks_at',i32),('unsure',f*(ALL+1)),('matters',f*(ALL+1)),('ball_age',f),('takes_in',f),('wandered',f),('comes',f),('sight',i8*(ALL+1)),('future_holder',i32),('future_weight',f),('future_candidate',i32),('candidate_weight',f),('partner',i32),('partner_weight',f),('partner_response',f),('partner_options',i32)])
+ Inside=struct('Inside',[('notes',Notes),('t',f),('gaze',f),('reaction',f)])
+ Change=struct('Change',[('x',d),('y',d),('tick',i32),('what',i32),('who',i32),('sides',Side*2)]); CHANGES=' sides place ball give tired off on'.split(' ')
+ Event=struct('Event',[('t',f),('what',i8),('who',i8),('to',i8),('kind',i8),('x',f),('y',f),('tx',f),('ty',f)])

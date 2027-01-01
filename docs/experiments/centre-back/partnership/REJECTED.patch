@@ -1,0 +1,166 @@
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -206,7 +206,8 @@
+ // (Var(X+cV)); strays_by is still the measured movement error from a known starting state.
+ // The moment t from now, seen from the side with the ball, if `who` has it at `at`. Everyone carries on, except that the first to the ball goes to it, the nearest without it closes him down,
+ // and the rest of that side shift towards where it is going, the further the longer it takes. So nobody does a job already being done.
+-static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, Point at, float met = 0, bool next_opponent = false) {
++struct Shift { float x=0, y=0, vx=0, vy=0; };
++static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, Point at, float met = 0, bool next_opponent = false, Shift* shifts = nullptr) {
+     Scene s; int closer = NOBODY; float t = std::max(ahead, met); s.late = t-ahead; s.since = t; float on = carries(t), fade = std::exp(-t/KEEPS), blur = strays_by(t);
+     for (int i = 0; i < ALL; i++) { s.x[i] = n.x[i]+n.vx[i]*on; s.y[i] = clamp(n.y[i]+n.vy[i]*on, 0, WIDE); s.vx[i] = n.vx[i]*fade; s.vy[i] = n.vy[i]*fade; s.unsure[i] = n.doubt[i]+2*on*n.both[i]+on*on*n.doubt_v[i]+blur; if (s.x[i] > -50) s.x[i] = clamp(s.x[i], 0, LONG); }
+     s.stays = std::exp(-(t-met)/KEEPS_IT); s.holder = who; s.safe = m.sees.in_hands != NOBODY || m.sees.restart; s.x[who] = s.ball_x = at.x; s.y[who] = s.ball_y = at.y;
+@@ -246,7 +247,9 @@
+         if (got > 0) s.x[i] = clamp(s.x[i]+home*got, 0, LONG), s.vx[i] = clamp(s.vx[i]+home*2*got/t, -8, 8);
+     }
+     if (!s.safe) for (int i = back+1; i < back+SIDE; i++) if (i != me && i != closer && s.x[i] > -50) {
+-        float dx = at.x-s.x[i], dy = at.y-s.y[i], d = std::sqrt(dx*dx+dy*dy)+1e-3f, got = std::min(SHIFTS*t*t, AT_MOST*d), v = got < AT_MOST*d ? 2*SHIFTS*t : 0; s.x[i] += dx/d*got; s.y[i] += dy/d*got; s.vx[i] = clamp(s.vx[i]+dx/d*v, -8, 8); s.vy[i] = clamp(s.vy[i]+dy/d*v, -8, 8);
++        float dx = at.x-s.x[i], dy = at.y-s.y[i], d = std::sqrt(dx*dx+dy*dy)+1e-3f, got = std::min(SHIFTS*t*t, AT_MOST*d), v = got < AT_MOST*d ? 2*SHIFTS*t : 0; const float x = s.x[i], y = s.y[i], vx = s.vx[i], vy = s.vy[i];
++        s.x[i] += dx/d*got; s.y[i] += dy/d*got; s.vx[i] = clamp(s.vx[i]+dx/d*v, -8, 8); s.vy[i] = clamp(s.vy[i]+dy/d*v, -8, 8);
++        if (shifts) shifts[i] = {s.x[i]-x,s.y[i]-y,s.vx[i]-vx,s.vy[i]-vy};
+     }
+     if (!s.safe) for (int i = back+1; i < back+SIDE; i++) if (i != me && i != closer && home*(n.x[i]-m.sees.ball_x) > 0 && (who == m.holder || home*(s.x[i]-at.x) > 0)) {
+         float makes = home*(at.x-m.sees.ball_x-s.x[i]+n.x[i]); if (makes <= 0) continue;
+@@ -330,7 +333,25 @@
+         }
+     }
+ };
+-struct Imagined { Moment at[2][2]; Taste taste[2]; bool worth_it[2]; };     // [0] we have it, [1] they do
++// A visible partner's continuing cover is not guaranteed. Reuse the generic
++// ball-directed forecast component, not a new destination or marking assignment.
++struct Partner { int who = NOBODY; float confidence = 0; Shift pull; };
++static Partner partner_cover(const Mind& m, const Self& s, const Now& n, const Shift* shifts, Point to, float arrives, float confidence) {
++    Partner partner;
++    for (int i=1;i<SIDE;i++) if (i!=s.me && m.sees.playing[i]) {
++        const float dx=to.x-n.x[i], dy=to.y-n.y[i], d=std::hypot(dx,dy);
++        const float bx=m.sees.ball_x-n.x[i], by=m.sees.ball_y-n.y[i], b=std::hypot(bx,by);
++        const float speed=std::hypot(n.vx[i],n.vy[i]);
++        if (speed<=0 || d<=0 || b<=0) continue;
++        const float toward=(n.vx[i]*dx+n.vy[i]*dy)/d, to_ball=(n.vx[i]*bx+n.vy[i]*by)/b;
++        const float direction=clamp((toward-std::max(0.f,to_ball))/std::sqrt(speed*speed+n.doubt_v[i]),0,1);
++        const float time=soon(n.x[i],n.y[i],n.vx[i],n.vy[i],to.x,to.y,ORDINARY.top,ORDINARY.accel);
++        const float evidence=direction*likely(arrives-time,out_by(arrives,n.doubt[i]))*is_there(n.doubt[i])*confidence;
++        if (evidence>partner.confidence) partner={i,evidence,shifts[i]};
++    }
++    return partner;
++}
++struct Imagined { Moment at[2][2]; Taste taste[2]; bool worth_it[2]; Partner partner; };     // [0] we have it, [1] they do
+ 
+ // How the next moments look if he does this. held: how likely he is in front of their man with the ball by then. The man minding him comes some of the way.
+ static float imagine(Imagined& im, const Self& s, const Way& way, float p, Mind::Why* why = nullptr, float* held = nullptr,
+@@ -361,7 +382,20 @@
+         }
+         if (im.worth_it[1]) {
+             auto defending = [&](Moment& b, bool current) {
++                const bool responds = current && h && im.partner.who != NOBODY;
++                const float before = responds ? b.holds[s.me][Moment::HERE]*(1-b.rush[s.me]) : 0;
+                 b.move(SIDE+s.me, LONG-mx, WIDE-my, -ux*mv, -uy*mv, &undo);
++                if (responds) {
++                    // Only the *additional* credible pressure-taking permits
++                    // less generic drift toward the current ball. The other man's
++                    // observed trajectory, all uncertainty and screens remain.
++                    const float takes_over=std::max(0.f,b.holds[s.me][Moment::HERE]*(1-b.rush[s.me])-before);
++                    const float w=im.partner.confidence*takes_over;
++                    if (w>0) {
++                        const int j=SIDE+im.partner.who; const Shift& p=im.partner.pull; // scene is viewed from the opposition end
++                        b.move(j,clamp(b.s.x[j]+w*p.x,0,LONG),clamp(b.s.y[j]+w*p.y,0,WIDE),clamp(b.s.vx[j]+w*p.vx,-8,8),clamp(b.s.vy[j]+w*p.vy,-8,8),&undo,true);
++                    }
++                }
+                 const float value = b.worth();
+                 if (current && held) held[h] = (1-p)*b.holds[s.me][Moment::HERE];
+                 b.put_back(undo); return value;
+@@ -425,7 +459,7 @@
+     if (loose && !called && n.first_me < n.first_mates) { const float leaves = LEFT_TO_ME*clamp((n.first_mates-n.first_me)/UNSURE, 0, 1)*(1-m.beyond[s.me]); n.t_mates += leaves; n.first_mates += leaves; n.mates_at_him += leaves; }
+     // Winning the race is worth nothing to a man who was offside when it was played: by the chance that he was, it is theirs.
+     float p_without = loose ? likely(ours_leads(n, false)+n.start, n.out)*(1-m.beyond[n.mate]) : mine, p_with = loose ? likely(ours_leads(n, true)+n.start, n.out)*(1-m.beyond[n.first_me < n.first_mates ? s.me : n.mate]) : mine;
+-    Imagined im; im.taste[0].waits = im.taste[1].waits = .1f*g.tempo;
++    Imagined im; Shift shifts[SIDE]; im.taste[0].waits = im.taste[1].waits = .1f*g.tempo;
+     im.taste[0].keeper_loss = mine && !s.me && !m.sees.restart && m.sees.in_hands == NOBODY;
+     im.taste[0].loss = (1.7f-1.4f*g.risk)*(1+fresh*(.6f-1.2f*g.on_win));
+     im.taste[1].loss = .4f+1.2f*g.press+(m.side_on_ball < 0 ? 2*g.on_loss*fresh : 0);      // what winning it there is worth to us
+@@ -441,7 +475,7 @@
+     for (int h = 0; h < 2; h++) {
+         auto spot = [&](int who, Point met) { if (loose) return met; const Point p = gets_to(who, AHEAD[h]); return Point{clamp(p.x, 0, LONG), clamp(p.y, 0, WIDE)}; };
+         if (im.worth_it[0]) im.at[0][h].imagine(moment(m, n, s.me, AHEAD[h], ours, spot(ours, n.his), loose ? n.t_mates : 0), im.taste[0]);
+-        if (im.worth_it[1]) im.at[1][h].imagine(moment(m, n, s.me, AHEAD[h], theirs, spot(theirs, n.him), loose ? n.t_them : 0), im.taste[1]);
++        if (im.worth_it[1]) im.at[1][h].imagine(moment(m, n, s.me, AHEAD[h], theirs, spot(theirs, n.him), loose ? n.t_them : 0, false, h && has>=SIDE && s.me ? shifts : nullptr), im.taste[1]);
+     }
+     // Could it come to him? As near as playing it to him is to being the best thing the man on the ball could do.
+     m.comes = 0; if (im.worth_it[0] && s.me) {
+@@ -487,6 +521,11 @@
+             Scene at = moment(m, n, s.me, AHEAD[1], next, to, arrives, next_shooter && s.me);
+             at.safe = false; at.vx[receiver] = launch.s.vx[receiver]*.5f; at.vy[receiver] = launch.s.vy[receiver]*.5f;
+             successor.emplace(); successor->imagine(at, taste); future_weight = confidence;
++            if (next_shooter && s.me) {
++                const float d=far(to.x,to.y,0,MIDDLE)+.1f, f=std::min(2.f,d)/d;
++                const Point goal_side{to.x-to.x*f,to.y+(MIDDLE-to.y)*f};
++                im.partner=partner_cover(m,s,n,shifts,goal_side,arrives,confidence);
++            }
+             if (notes) notes->future_holder = next, notes->future_weight = confidence;
+         }
+     }
+--- a/practice/mind/worth.cpp
++++ b/practice/mind/worth.cpp
+@@ -237,10 +237,11 @@
+     if (u.begun) s = u.s, line = u.line, std::copy(u.on, u.on+CARRY, on), std::copy(u.onside, u.onside+SIDE, onside);
+     u.begun = false;
+ }
+-void Moment::move(int i, float x, float y, float vx, float vy, Undo* undo) {
++void Moment::move(int i, float x, float y, float vx, float vy, Undo* undo, bool inferred) {
+     if (undo && !undo->begun) undo->begun = true, undo->s = s, undo->line = line, std::copy(on, on+CARRY, undo->on), std::copy(onside, onside+SIDE, undo->onside);
+     if (undo) undo->keep(since+i, 1);
+-    s.x[i] = x; s.y[i] = y; s.vx[i] = vx; s.vy[i] = vy; s.unsure[i] = 0; since[i] = 0;      // where he gets to is known: nothing to add
++    s.x[i] = x; s.y[i] = y; s.vx[i] = vx; s.vy[i] = vy;
++    if (!inferred) s.unsure[i] = 0, since[i] = 0;      // own contemplated movement is not an observation of a teammate
+     if (i >= SIDE) {
+         float was = line; line = offside_line(s);           // a defender who steps up, or doesn't, changes who is offside
+         if (line != was) { bool changes = false; for (int j = 0; j < SIDE; j++) if (onside[j] != (s.x[j] <= line)) ways_to(j, undo), changes = true; if (changes) first_there(undo); }
+--- a/practice/mind/worth.hpp
++++ b/practice/mind/worth.hpp
+@@ -30,7 +30,7 @@
+ 
+     void imagine(const Scene&, const Taste&, float passing = .75f, float unclean = 0);     // unclean: how much further a pass strays, m for each metre, because he strikes a ball that is still coming at him
+     void put_back(Undo&);                                       // as it was before the moves made with this undo
+-    void move(int who, float x, float y, float vx, float vy, Undo* undo = nullptr);     // undo: for anyone but the holder
++    void move(int who, float x, float y, float vx, float vy, Undo* undo = nullptr, bool inferred = false);     // inferred teammate motion retains its uncertainty
+     float loses(const float* chance) const;                     // the chance the ball is lost in the next couple of seconds, by who is near it and whether anyone is free to take it. chance: from weigh
+     float round_to(float x, float y) const;                     // s before the man with the ball is turned far enough to play it there
+     void meets(int i, int w, Point& at, float& when) const;     // where and when opponent i would best get in the way of it
+--- a/practice/test_choice.cc
++++ b/practice/test_choice.cc
+@@ -312,7 +312,35 @@
+     }
+ }
+ 
++// Same observable geometry; direction, availability and uncertainty determine
++// whether it is reasonable to reduce the generic pull toward the carrier.
++static void partnership_forecast() {
++    Mind m; begin(m,41); m.sees.ball_x=27; m.sees.ball_y=30; m.holder=20;
++    Self s{}; s.me=2; Now n{}; Shift shifts[SIDE]{};
++    m.sees.playing[3]=true; n.x[3]=19; n.y[3]=39; n.doubt[3]=.5f; shifts[3]={.4f,-.3f,.2f,-.2f};
++    const Point receiver{17,43}; n.vx[3]=-1; n.vy[3]=2;
++    const Partner p=partner_cover(m,s,n,shifts,receiver,1.6f,.3f);
++    assert(p.who==3 && p.confidence>0 && p.confidence<.3f);
++    const Partner blocked=partner_cover(m,s,n,shifts,receiver,1.6f,0);
++    assert(blocked.who==NOBODY);
++    n.doubt[3]=100;
++    assert(partner_cover(m,s,n,shifts,receiver,1.6f,.3f).confidence<p.confidence);
++    n.vx[3]=1; n.vy[3]=-2; assert(partner_cover(m,s,n,shifts,receiver,1.6f,.3f).who==NOBODY);
++    n.vx[3]=n.vy[3]=0; assert(partner_cover(m,s,n,shifts,receiver,1.6f,.3f).who==NOBODY);
++    // Two moves must preserve the inferred partner's uncertainty and restore
++    // the existing Moment, including offside and lane coverage caches.
++    Scene view{}; view.holder=9; view.ball_x=80; view.ball_y=34; view.since=1.6f;
++    for(int i=0;i<ALL;i++) { view.x[i]=i<SIDE ? 45+4*i : 73+2*(i-SIDE); view.y[i]=5+5*(i%SIDE); view.unsure[i]=1.2f; }
++    view.x[9]=80;view.y[9]=34;
++    Moment a; a.imagine(view,Taste{1,.05f}); const float value=a.worth();
++    Undo undo; a.move(SIDE+2,83,32,-1,0,&undo); a.move(SIDE+3,82,42,0,1,&undo,true);
++    assert(a.s.unsure[SIDE+3]==view.unsure[SIDE+3]);
++    a.put_back(undo); assert(a.worth()==value);
++    for(int i=0;i<ALL;i++) assert(a.s.x[i]==view.x[i] && a.s.unsure[i]==view.unsure[i]);
++    std::cout<<"Partnership: observable motion, uncertainty, blocked and away controls; exact Moment restoration\n";
++}
+ int main() {
++    partnership_forecast();
+     keeper_recovery_forecast();
+     keeper_loss_judgement();
+     keeper_next_shooter_judgement();
