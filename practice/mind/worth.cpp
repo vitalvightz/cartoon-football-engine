@@ -177,6 +177,26 @@ float Moment::release_block(int i, Point direction, float speed, float turn, flo
     at = {s.ball_x+along*direction.x, s.ball_y+along*direction.y};
     return body_hit(aside, s.unsure[j], when);
 }
+// Direct body screen on a sampled pass, before the receiver's arrival race.
+// Used both in the pass valuation and when identifying the observed defender.
+static inline float pass_screen(const Moment& m, int i, int g, bool& under) {
+    const float x = m.s.x[SIDE+i], y = m.s.y[SIDE+i], vx = m.s.vx[SIDE+i], vy = m.s.vy[SIDE+i];
+    const float ux = m.px[0][g]-m.s.ball_x, uy = m.py[0][g]-m.s.ball_y, d2 = ux*ux+uy*uy+1e-6f, step = m.when[1][g]-m.when[0][g], f = ((x-m.s.ball_x)*ux+(y-m.s.ball_y)*uy)/d2, t = m.when[0][g]+(f-1)*step;
+    const float aside = std::fabs((x+vx*t-m.s.ball_x)*uy-(y+vy*t-m.s.ball_y)*ux)/std::sqrt(d2);
+    under = f*f*d2 < OVER*OVER;
+    return f > 0 && f < Moment::STEPS+1 ? body_hit(aside, m.s.unsure[SIDE+i], t) : 0;
+}
+Protection Moment::protection(int i, int w) const {
+    if (i < 0 || i >= SIDE || w < 0 || w >= WAYS || !on[w] || s.holder < 0 || s.safe || s.x[SIDE+i] < -50) return {};
+    float screen = 0;
+    const float x = s.x[SIDE+i]-s.ball_x, y = s.y[SIDE+i]-s.ball_y;
+    if (w < CARRY && x*x+y*y < STANDS_IN*STANDS_IN) {
+        bool under;
+        screen = pass_screen(*this, i, w/EACH*2+w%EACH%2, under);
+        if (loft[w] > 0 && !under) screen = 0;
+    }
+    return {true, call(s.unsure[SIDE+i]), 1-rush[i], holds[i][w], screen, 1-stops[i][w], room[i][w]};
+}
 void Moment::opponent(int i, int from, int to) {
     const float x = s.x[SIDE+i], y = s.y[SIDE+i], vx = s.vx[SIDE+i], vy = s.vy[SIDE+i]; float *st = stops[i], *ro = room[i], *be = behind[i], *ho = holds[i];
     const float sure = call(s.unsure[SIDE+i]), place = s.unsure[SIDE+i]/(RUNS*RUNS);       // the less he knows where that man is, the less he can say about a race with him
@@ -186,8 +206,7 @@ void Moment::opponent(int i, int from, int to) {
     for (int q = 0; q < STEPS; q++) for (int g = a; g < b; g++) { float e = when[q][g]-NOTICE-soon(x, y, vx, vy, px[q][g], py[q][g], ORDINARY.top, ORDINARY.accel); best[g] = e > best[g] ? e : best[g]; }
     for (int g = a; g < b; g++) best[g] = 1-CUTS_OUT/(1+std::exp(-clamp(best[g]*sure*(1/CLEAR), -30, 30)));
     if ((x-s.ball_x)*(x-s.ball_x)+(y-s.ball_y)*(y-s.ball_y) < STANDS_IN*STANDS_IN) for (int g = a; g < b; g++) {
-        const float ux = px[0][g]-s.ball_x, uy = py[0][g]-s.ball_y, d2 = ux*ux+uy*uy+1e-6f, step = when[1][g]-when[0][g], f = ((x-s.ball_x)*ux+(y-s.ball_y)*uy)/d2, t = when[0][g]+(f-1)*step;       // f: how far along he stands, in steps
-        const float aside = std::fabs((x+vx*t-s.ball_x)*uy-(y+vy*t-s.ball_y)*ux)/std::sqrt(d2), hit = f > 0 && f < STEPS+1 ? body_hit(aside, s.unsure[SIDE+i], t) : 0; best[g] = 1-hit < best[g] ? 1-hit : best[g]; over[g] = f*f*d2 < OVER*OVER ? 1-hit : 1;
+        bool under; const float hit = pass_screen(*this, i, g, under); best[g] = 1-hit < best[g] ? 1-hit : best[g]; over[g] = under ? 1-hit : 1;
     }
     for (int w = from; w < mates; w++) cut[w] = (w%EACH < 2 ? best : over)[w/EACH*2+w%EACH%2];      // the high ones go the same ways
     // At the end of it there's a race. Along the ground, into space, whoever gets there first. A ball in the air can't be cut out on its way: a mate and an opponent who are both there when it comes

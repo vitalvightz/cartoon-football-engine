@@ -312,7 +312,50 @@ static void keeper_recovery_forecast() {
     }
 }
 
+// Responsibility evidence has no exclusive owner and never promotes mere reach
+// to a direct screen. Use the same perceived route, not a private teammate plan.
+static void responsibility_evidence() {
+    Scene s{};
+    const float xy[ALL][2]={{5,34},{20,10},{20,26},{20,42},{20,58},{35,10},{35,58},{43,34},{82.2f,26.4f},{74,38},{83,25},
+        {101,34},{88,6},{76.8f,37.5f},{77.6f,32.8f},{66,59},{62,14},{62,34},{62,54},{45,14},{45,34},{45,54}};
+    // Carrier (9) at (74,38), two nearby onside forward runners (8,10).
+    // Defender 3 is on both lanes; defender 2 is close to the carrier.
+    for (int i=0;i<ALL;i++) s.x[i]=xy[i][0],s.y[i]=xy[i][1],s.unsure[i]=.1f;
+    s.holder=9; s.ball_x=s.x[9];s.ball_y=s.y[9];
+    const int w=10*Moment::EACH, w2=8*Moment::EACH;
+    for (bool mirror:{false,true}) {
+        Scene a=s; if (mirror) for(int i=0;i<ALL;i++) a.y[i]=WIDE-a.y[i];
+        a.ball_y=a.y[9]; 
+        Moment m; m.imagine(a,Taste{1,0});
+        assert(m.on[w] && m.on[w2]);
+        const auto p=m.protection(2,w), q=m.protection(3,w), r=m.protection(3,w2);
+        assert(p.relevant && q.relevant && r.relevant);
+        assert(p.pressure>q.pressure && q.screen>p.screen && r.screen>m.protection(2,w2).screen);
+        assert(q.stop>=q.screen && r.stop>=r.screen);
+        assert(q.arrival==m.room[3][w] && q.delay==m.holds[3][w] && q.pressure==1-m.rush[3]);
+        const float worth=m.worth();
+        for(int i=0;i<SIDE;i++)for(int k=0;k<Moment::WAYS;k++) (void)m.protection(i,k);
+        assert(m.worth()==worth);
+        // Exchange physical observations, not formation assignments.
+        std::swap(a.x[SIDE+2],a.x[SIDE+3]);std::swap(a.y[SIDE+2],a.y[SIDE+3]);
+        Moment swapped;swapped.imagine(a,Taste{1,0});
+        assert(swapped.protection(2,w).screen==q.screen && swapped.protection(3,w).pressure==p.pressure);
+        // Stale location with the same mean: direct protection is uncertain,
+        // still not a guarantee of interception.
+        a.unsure[SIDE+2]=9;
+        Moment stale;stale.imagine(a,Taste{1,0});
+        assert(stale.protection(2,w).certainty<q.certainty && stale.protection(2,w).screen<q.screen);
+        a.x[SIDE+2]=-99; Moment missing;missing.imagine(a,Taste{1,0});
+        assert(!missing.protection(2,w).relevant);
+        assert(!missing.protection(3,9*Moment::EACH).relevant); // carrier is not a receiver
+        a.safe=true; Moment safe;safe.imagine(a,Taste{1,0});
+        assert(!safe.protection(3,w).relevant);
+    }
+    std::cout<<"Responsibility: mirrored pressure/screen, shared screen, role exchange, uncertainty and ineligible-route controls passed\n";
+}
+
 int main() {
+    responsibility_evidence();
     keeper_recovery_forecast();
     keeper_loss_judgement();
     keeper_next_shooter_judgement();

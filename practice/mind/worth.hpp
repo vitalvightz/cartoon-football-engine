@@ -18,6 +18,13 @@ float in_his_way(float x, float y, float vx, float vy, float unsure, float px, f
 Scene other_side(const Scene&);             // the same moment from the other end; the holder is lost
 
 struct Undo;
+// Evidence for one observed defender's contribution to a contemplated route.
+// Separate current-trajectory screen from possible interception or arrival.
+// The numbers describe protection, never an assigned duty or private intention.
+struct Protection {
+    bool relevant = false;
+    float certainty = 0, pressure = 0, delay = 0, screen = 0, stop = 0, arrival = 0;
+};
 // A scene and everything its holder could do next. Moving one player changes only what he has a part in, so trying out
 // where one man might go costs little.
 struct Moment {
@@ -36,6 +43,7 @@ struct Moment {
     void meets(int i, int w, Point& at, float& when) const;     // where and when opponent i would best get in the way of it
     float clearance_spread(float distance) const;
     float release_block(int i, Point direction, float speed, float turn, float distance, Point& at, float& when) const;
+    Protection protection(int defender, int way) const;     // defender index on the side without it; read-only, no new evaluation
     float hurried() const;                                      // 0 all the time he wants, 1 none
     // For each way: the chance it comes off, what it is worth if so, and what it costs if not.
     void weigh(float* chance, float* good, float* harm) const;
