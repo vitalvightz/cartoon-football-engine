@@ -1,0 +1,5 @@
+# Adjusting support as the ball moves
+
+The earlier review accepted shadow play too readily. Reopen Exercise 1. The narrow long hold lasts until the centre-back has carried about 26 m. Replay the eight recorded starts, the existing matched widths and depths, and the receive/carry/pass sequence. Compare the path before release with the professional hold and widening reference.
+
+Test one omission first. Small destinations in the movement search start at jog pace. Walking is ordinarily tried only at the winning destination. When staying wins, a walk to a useful new angle cannot win at the alternatives priced as jogs. Compare the strongest nearby jog with the same destination at the existing walk pace before the choice, keeping the original uncertainty spread. Keep it only if the player adjusts *before* the carrier releases, holds when the outlet stays useful, and preserves the carry/pass sequence and existing regressions. Stay within the fixed CPU ceiling. No change to the value of width, shape or running.
