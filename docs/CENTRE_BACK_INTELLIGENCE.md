@@ -1,5 +1,7 @@
 # Centre-back intelligence — Step 7 (4.2)
 
+> **Current development method (1 January 2027):** The 46-point foundation was assessed, not a declaration of complete professional play. Develop remaining individual positional skills with [shadow-play coaching](POSITIONAL_COACHING.md), not a new full research/checklist cycle or mandatory 320 paired matches for each football lesson. Shared-brain and defensive-unit changes still use the [higher-evidence engineering route](TESTING_STANDARD.md#shared-brain-unit-and-team-changes-match-first). Historical experiment results and paused physical work remain unchanged.
+
 **Status:** Foundational centre-back accepted (46/46; #154 merged). Professional positional capability development resumed with one bounded experiment at a time.
 **Scope:** foundational centre-back intelligence in the independent C++ practice pitch. Study the defensive unit as context, develop the individual footballer's understanding. No specialist centre-back roles (4.9), set pieces, new physics or central defensive controller.
 **Current task:** Capability 2 experiment completed and rejected/reverted; evidence awaits review. Next user-requested capability is coordinated defensive depth.

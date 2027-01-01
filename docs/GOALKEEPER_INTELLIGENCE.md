@@ -1,5 +1,7 @@
 # Goalkeeper intelligence — Step 7 (4.1)
 
+> **Current development method (1 January 2027):** The 46-point foundation was assessed, not a declaration of complete professional play. Develop remaining individual positional skills with [shadow-play coaching](POSITIONAL_COACHING.md), not a new full research/checklist cycle or mandatory 320 paired matches for each football lesson. Shared-brain and defensive-unit changes still use the [higher-evidence engineering route](TESTING_STANDARD.md#shared-brain-unit-and-team-changes-match-first). Historical experiment results and paused physical work remain unchanged.
+
 **Status:** 46/46 foundational checklist items assessed and accepted. A/B retained; D and C validated judgement mechanisms accepted. No further goalkeeper development in this scope.  
 **Scope:** foundational goalkeeper responsibilities, not specialist roles (4.9), new physical actions, or set-piece development.  
 **Current task:** **Foundational goalkeeper complete; PR verification and merge authorised.**  

@@ -1,10 +1,12 @@
 # Step 7 — Positional intelligence research standard
 
-**Binding for every foundational position (brain map 4.1–4.8).** The goal is to understand what a footballer knows, values, notices and considers because of his position, not to prescribe how he moves. Programme the brain, not the behaviour.
+**Binding for the initial foundational position inventory (brain map 4.1–4.8).** The goal is to understand what a footballer knows, values, notices and considers because of his position, not to prescribe how he moves. Programme the brain, not the behaviour.
+
+**After the inventory:** switch to [positional coaching](POSITIONAL_COACHING.md), not another 46-item research loop. GK, CB, FB and CDM have completed their foundational review; completion does not mean full professional positional realism. Train remaining capabilities through realistic shadow play, variations and match passages. Reopen a checklist item only for a clearly relevant new dependency or discovered gap.
 
 ## Universal checklist
 
-Use the same checklist for every foundational position. Complete all applicable items and record their evidence before moving to another position. Read only relevant sources and reuse established research, calculations and tests.
+Use the same checklist when assessing a **new** foundational position. Complete applicable items once, with evidence, before its coaching programme. Read relevant sources and reuse established research, calculations and tests. Never redo the full checklist merely to develop an overlap, cross, supporting run or defensive recovery.
 
 ### 1. Understanding the position
 
@@ -80,10 +82,11 @@ Use the same checklist for every foundational position. Complete all applicable 
 
 Purpose (why am I here?) → responsibilities (what am I responsible for?) → perception (what should I pay attention to?) → anticipation (what might happen next?) → judgement (what matters most right now?) → decision (what is my best available action?) → emergent football behaviour.
 
-## Completion gate
+## Foundational completion gate (not the subsequent coaching gate)
 
 - Start with foundational positions, not specialist roles (4.9). A goalkeeper does not need to be a fully developed sweeper keeper before centre-backs can be started. Select the next foundational position by evidence, dependencies and expected gameplay value, not merely numerical order.
 - Keep one concise, linked completion record per position in the existing evidence structure. Account for every checklist item using evidence references and a disposition: **already handled/validated**, **corrected and validated**, **deferred** (exact dependency and resumption condition), or **not applicable** (reason). A tick means the item was assessed and resolved within foundational scope, not necessarily that code was added.
 - Do not defer a recurring foundational intelligence fault that can be addressed independently merely to pass the gate. Do not force physical work, specialist variants or unprovable changes into Step 7. Document any legitimate dependency or unresolved limitation transparently.
 - Before advancing, confirm every item has a documented disposition, independently testable foundational gaps are addressed or explicitly deferred with user approval, applicable validation passes, and the roadmap/map reflect the true status. Obtain approval for the next position under the [development order](PLAYER_INTELLIGENCE_ORDER.md#how-we-know-a-step-is-done).
 - Research and validation already completed elsewhere count when relevant and still valid. No new code, duplicate tests, broad research or full-match benchmarks solely to tick boxes. Use the [binding testing standard](TESTING_STANDARD.md), including targeted tests first and proportional regression/performance checks.
+- Once this foundational gate has been reviewed, the next stage is **football coaching**. Use [the coaching loop](POSITIONAL_COACHING.md#coaching-loop-default-for-individual-positional-capabilities) with scenario recordings, varied opposition and negative cases. Do not require a fresh 320-match comparison for each individual lesson; retain broader match-first checks for shared-brain, unit and team interventions.

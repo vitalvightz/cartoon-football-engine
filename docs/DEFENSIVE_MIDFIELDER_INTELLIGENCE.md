@@ -1,6 +1,8 @@
 # Step 7 — Foundational defensive midfielder
 
-Foundational defensive midfielder accepted, 31 December 2026: **46/46 accounted for**; A/B retained, C skipped, development paused. Ordinary holding midfielder, not specialist variants. Programme the brain, not the behaviour. Follow [binding standard](POSITIONAL_INTELLIGENCE_STANDARD.md). No runtime changes or proposed correction.
+> **Current development method (1 January 2027):** The 46-point foundation was assessed, not a declaration of complete professional play. Develop remaining individual positional skills with [shadow-play coaching](POSITIONAL_COACHING.md), not a new full research/checklist cycle or mandatory 320 paired matches for each football lesson. Shared-brain and defensive-unit changes still use the [higher-evidence engineering route](TESTING_STANDARD.md#shared-brain-unit-and-team-changes-match-first). Historical experiment results and paused physical work remain unchanged.
+
+Foundational defensive midfielder accepted, 31 December 2026: **46/46 accounted for**; A/B retained, C skipped, foundational development paused; future positional coaching follows the new method. Ordinary holding midfielder, not specialist variants. Programme the brain, not the behaviour. Follow [binding standard](POSITIONAL_INTELLIGENCE_STANDARD.md). No runtime changes or proposed correction.
 
 ## 1. Understanding the position
 - [x] 1.1 Purpose: connect defence and attack, protect central areas, maintain balance and facilitate possession.
