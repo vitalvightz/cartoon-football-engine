@@ -123,3 +123,8 @@ Research measures or describes human behaviour; internal tests establish only th
 - **Specialist variants:** wing-back, inverted/auxiliary midfield and other tactical variants wait until foundational positions and their relationships are complete and specialist instructions are developed with their own evidence. Do not treat ordinary full-back completion as completion of wing-back.
 
 **Disposition:** all 46 foundational items assessed/resolved or expressly deferred as above. A/C retained; B skipped. Runtime unchanged; fixed CPU budget remains 110% of 4859ec6. Await next positional research handoff; do not start another position autonomously.
+
+
+## Post-foundation training
+
+Train the ordinary full-back on the practice pitch, starting with short shadow-play build-up. Use the [programme](experiments/full-back/training/PROGRAMME.md) and the [first exercise](experiments/full-back/training/EXERCISE_1.md) for the current scope and checkpoint. The checklist and source audit above record foundational evidence.

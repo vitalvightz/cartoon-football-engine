@@ -1,0 +1,7 @@
+scenario,seconds,event,player,target_slot,action,ball_x,ball_y,target_x,target_y
+Open flank,2.983,kicked,2,9,cross,31.70,42.58,61.65,35.29
+Winger starts wide,2.692,kicked,2,9,cross,30.42,42.63,61.78,36.52
+Ball starts across the back line,0.283,kicked,3,-1,pass,19.00,25.00,64.15,6.80
+Ball starts across the back line,1.600,got,7,-1,,33.47,18.74,0.00,0.00
+Ball starts across the back line,1.858,kicked,7,9,cross,34.11,18.43,55.64,33.87
+Full-back starts narrow,0.292,kicked,2,-1,pass,19.00,43.00,52.48,34.00

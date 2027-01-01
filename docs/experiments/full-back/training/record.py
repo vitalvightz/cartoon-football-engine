@@ -1,0 +1,136 @@
+"""Make a silent MP4 from native practice frames and optional German learning tracks."""
+import argparse
+from pathlib import Path
+
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from matplotlib.animation import FFMpegWriter
+import numpy as np
+
+from build_up import CASES, FULL_BACK, run
+
+
+def practice_clips():
+    for title, winger_y, holder, back_y in CASES:
+        (frames, thoughts, events, _), _ = run(winger_y, holder, back_y)
+        home = np.array([list(f.x[:11]) for f in frames]), np.array([list(f.y[:11]) for f in frames])
+        away = np.array([list(f.x[11:]) for f in frames]), np.array([list(f.y[11:]) for f in frames])
+        ball = np.array([(f.bx, f.by, f.bz) for f in frames])
+        decisions = [t for t in thoughts if t.who == FULL_BACK]
+        yield title, np.stack(home,-1), np.stack(away,-1), ball, FULL_BACK, decisions, events, 10
+
+
+def professional_clips(folder):
+    from practice import replay
+
+    folder = folder.resolve()
+    files = list(folder.glob('*.npz'))
+    if folder.name != 'german' or {'reserved','spare'}.intersection(folder.parts) or len(files) != 7 or any(
+            not path.name.startswith('DFL-MAT-') or path.is_symlink() for path in files):
+        raise ValueError('Use only the seven converted German learning matches.')
+    found = set()
+    for spell, (ours, theirs, ball, holders, _) in enumerate(replay.spells(folder, least=6, most=14)):
+        for start in range(0,len(ball)-20,5):
+            end = start+21
+            if holders[start] not in (2,3) or not 10 <= ball[start,0] <= 35:
+                continue
+            fb = 1 if ball[start,1]>34 else 4
+            sign = 1 if fb == 1 else -1
+            wide = sign*(ours[start,fb,1]-34)
+            if not 9 <= wide <= 29 or np.linalg.norm(ours[start,fb]-ball[start,:2]) > 26:
+                continue
+            # Separate an outward offer that receives from an existing outlet that holds.
+            dy = sign*(ours[end-1,fb,1]-ours[start,fb,1])
+            receive = fb in holders[start:end]
+            travelled = np.max(np.linalg.norm(ours[start:end,fb]-ours[start,fb],axis=1))
+            if dy >= 2 and receive:
+                label = 'Widens and receives'
+            elif travelled <= 2 and not receive and wide >= 17:
+                label = 'Holds a wide position'
+            else:
+                continue
+            if label in found:
+                continue
+            found.add(label)
+            print(f'{label} | spell {spell}, sample {start}, slot {fb}, outward {dy:.2f} m, '
+                  f'total displacement {np.linalg.norm(ours[end-1,fb]-ours[start,fb]):.2f} m')
+            yield f'German learning match, spell {spell}  |  {label}', ours[start:end], theirs[start:end], ball[start:end], fb, (), (), 5
+            if len(found)==2:
+                return
+    raise ValueError('Both reference examples were not found.')
+
+
+def record(path, clips):
+    fig, ax = plt.subplots(figsize=(12,8), dpi=100)
+    fig.patch.set_facecolor('#101c26')
+    ax.set_facecolor('#244838')
+    ax.set_position([.07,.13,.86,.76])
+    ax.set(xlim=(-2,107), ylim=(-2,70), aspect='equal', xticks=[], yticks=[])
+    for x,y in [
+        ([0,105,105,0,0],[0,0,68,68,0]),
+        ([52.5,52.5],[0,68]),
+        ([0,16.5,16.5,0],[13.84,13.84,54.16,54.16]),
+        ([105,88.5,88.5,105],[13.84,13.84,54.16,54.16]),
+    ]:
+        ax.plot(x,y,color='#93b5a1',alpha=.65)
+    ax.add_patch(plt.Circle((52.5,34),9.15,fill=False,color='#93b5a1',alpha=.65))
+    home = ax.scatter([],[],s=90,color='#7acaff',zorder=3)
+    away = ax.scatter([],[],s=80,color='#e18a76',zorder=3)
+    marker = ax.scatter([],[],s=220,facecolor='none',edgecolor='#ffe07c',linewidth=2.5,zorder=4)
+    ball_artist = ax.scatter([],[],s=32,color='white',edgecolor='#101c26',zorder=6)
+    trail, = ax.plot([],[],color='#ffe07c',lw=2,alpha=.75)
+    intent, = ax.plot([],[],color='#ffe07c',lw=1.5,ls='--',alpha=.8)
+    labels = [ax.text(0,0,'',color='white',size=8,ha='center',va='center',zorder=5) for _ in range(11)]
+    title = fig.text(.07,.93,'',size=19,color='white',weight='bold')
+    status = fig.text(.07,.083,'',size=13,color='#ffe07c')
+    detail = fig.text(.07,.047,'',size=11,color='#d7e5ec')
+    writer = FFMpegWriter(fps=10, codec='libx264', extra_args=['-pix_fmt','yuv420p','-movflags','+faststart'])
+    with writer.saving(fig,path,100):
+        for name, us, them, ball, fb, decisions, events, fps in clips:
+            title.set_text(name)
+            for i in range(len(ball)):
+                t = i/fps
+                home.set_offsets(us[i])
+                away.set_offsets(them[i])
+                marker.set_offsets(us[i,fb:fb+1])
+                ball_artist.set_offsets(ball[i:i+1,:2])
+                trail.set_data(*us[:i+1,fb].T)
+                for j, label in enumerate(labels):
+                    label.set_position(us[i,j])
+                    label.set_text(str(j))
+                    label.set_color('#122331')
+                intent.set_data([],[])
+                thought = next((q for q in reversed(decisions) if q.t<=t+1e-4),None)
+                fb_action = 'Full-back highlighted'
+                if thought is not None:
+                    q = thought.chose
+                    delta = np.linalg.norm(us[i,fb] - [q.x,q.y])
+                    label = ('hold position' if q.kind == 0 and delta < .5 else
+                             'move to support' if q.kind == 0 else 'seek the ball' if q.kind == 1 else
+                             ('lofted pass' if q.kind == 3 else ('ground pass','carry','shoot')[(2,4,5).index(q.kind)]))
+                    fb_action = f'LB {label}  |  target ({q.x:.1f}, {q.y:.1f})'
+                    if q.kind != 0 or delta >= .5:
+                        intent.set_data(*np.array([us[i,fb],[q.x,q.y]]).T)
+                status.set_text(f'{t:04.1f}s  •  {fb_action}')
+                event = next((e for e in reversed(events) if e.t <= t and e.what in (1,2)),None)
+                if decisions:
+                    note = 'Home attacks right  •  White dot is ball'
+                    if event is not None:
+                        action = 'receives' if event.what == 2 else 'plays a lofted ball' if event.kind == 3 else 'plays a ground ball'
+                        note = f'Player {event.who} {action}  •  {event.t:.2f}s'
+                else:
+                    note = 'Professional player tracking  •  Home attacks right  •  Fitted position labels'
+                detail.set_text(note)
+                for _ in range(10//fps):
+                    writer.grab_frame()
+    plt.close(fig)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('output', type=Path)
+    parser.add_argument('--german', type=Path)
+    args = parser.parse_args()
+    clips = professional_clips(args.german) if args.german else practice_clips()
+    record(args.output, clips)
