@@ -2,6 +2,8 @@
 
 **Binding, permanent rules.** Read this before designing or interpreting tests. Development instructions live in [AGENTS.md](../AGENTS.md).
 
+**Simulation tooling:** choose the [existing parallel runner](../README.md#fast-testing--use-the-existing-tools) before designing a batch; use [`practice.lab.many()`](../practice/README.md#fast-parallel-2d-experiments) for independent 2D brain simulations, not a new serial harness. Keep the fixed CPU comparison interleaved and isolated from concurrent work.
+
 Read only the relevant evidence (older code comments that refer here by check ID can use the benchmark index):
 - [ATTRIBUTE_CALIBRATION.md](ATTRIBUTE_CALIBRATION.md): rating scales, scientific anchors and numbered sources.
 - [BENCHMARKS.md](BENCHMARKS.md): accepted benchmark configurations, latest recorded measurements and the index of case-specific checks.
@@ -59,7 +61,7 @@ The [positional coaching method](POSITIONAL_COACHING.md) is the default for deve
 ### Individual positional coaching (default)
 
 1. **Set the lesson.** State the responsibility in football language and a clear case when *not* to perform it. Read the relevant position specification, existing brain map, code and previous experiments; no repeat of a completed 46-item audit.
-2. **Shadow play.** Recreate a realistic build-up, winger movement, attack, delivery or defensive passage in the existing practice pitch. Observe the actual path and the player's seen cues, expectations, choices and reasons. Do not impose a preselected destination or secretly give the player the answer.
+2. **Short C++ shadow play.** Recreate realistic build-up, winger movement, attack, delivery or defensive passages on the existing practice pitch, a minimum of 4 simulated seconds of live play (normally 4–10; longer whenever the action or consequence needs it). Show about one second of pre-play setup context in selected recordings, separately from live simulation, and begin professional comparisons early enough to show the relevant cues. Observe the actual path and seen cues, expectations, choices and reasons. Run many **varied, relevant** headless starts with the existing parallel practice runner when useful; select representative recordings rather than rendering thousands. Count usable opportunities, not raw seeds. Use existing parallel tools and selective recordings without routine timing/worker reports; benchmark only if slow or investigating performance. Do not impose a destination or secretly give the player the answer.
 3. **Vary the exercise.** Add pressure and competition in stages, reverse the flank, change support/cover or available targets, and include negative controls where the attractive-looking run would be wrong. Distinguish wrong judgement from poor physical execution.
 4. **Coach only the gap.** If the brain already recognises the opportunity, don't change it. Otherwise make the smallest justified change using existing intelligence. No arbitrary space, overlap, crossing or tucking bonuses.
 5. **Observe transfer.** Watch several complete passages with opposition and in ordinary matches; check realistic frequency *relative to actual opportunities* and how actions connect (support → forward run → delivery/recycle → recovery). Do not accept a capability from one hand-picked clip, and do not optimise a stat as a proxy for football realism.
