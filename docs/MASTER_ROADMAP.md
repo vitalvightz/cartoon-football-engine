@@ -1,11 +1,11 @@
 # Master roadmap
-The user-approved ten-phase development order and sole record of progress. **Method updated: 1 January 2027.** Read the current state and relevant phase only. Historical checkpoints and detailed evidence are separate. Use the [documentation directory](README.md) to select the relevant reading route.
+The user-approved ten-phase development order and sole record of progress. **Method and isolated physical research status updated: 1 January 2027.** Read the current state and relevant phase only. Historical checkpoints and detailed evidence are separate. Use the [documentation directory](README.md) to select the relevant reading route.
 
 ## Current development state
 
 | Strand | State / next gate | Evidence |
 |---|---|---|
-| Physical body (Phase 1) | **Paused until Unreal/Chaos evaluation**, including posture, stance, feet, contacts and falls. Open: gated 5 m, sandbox braking, turning, contact and strength/stance limitations. | [Phase 1A](PHASE_1A_LOCOMOTION.md), [known failures](KNOWN_TEST_FAILURES.md), [body-contact evidence](history/testing/BODY_CONTACTS.md) |
+| Physical body (Phase 1) | **Production body paused; isolated musculoskeletal research approved and active.** Preserve the C++ body and 240 Hz; five-player experimental limit. Open: gated 5 m, sandbox braking, turning, contact and strength/stance limitations. | [Phase 1A](PHASE_1A_LOCOMOTION.md), [known failures](KNOWN_TEST_FAILURES.md), [body-contact evidence](history/testing/BODY_CONTACTS.md) |
 | Player intelligence (Phase 7) | Practice pitch independent. Steps 4–6 partial: D2–D4, F3, D13; width, deep progression, defensive line, handovers and combinations remain. #140 future-holder accepted for judgement only. #141 cover rejected (evidence only); positional responsibilities deferred to role stage. #131 remains superseded by merged #138. | [Order](PLAYER_INTELLIGENCE_ORDER.md), [brain map](PLAYER_INTELLIGENCE_MAP.md), [handoff](PLAYER_INTELLIGENCE_HANDOFF.md) |
 | Decision-variability architecture | #143 semantic randomness/deduplication, #147 world stream isolation, #148 reaffirmation and #150 optional reference boundary merged. General median calibration and act-or-wait archived (#149). #146 forecast covariance merged (65/65, 97.1% CPU, no new CI failures), accuracy not demonstrated match improvement. | [Forecast refresh](experiments/forecast-behaviour/REFRESH.md), [reference boundary](experiments/decision-reference-boundary/README.md) |
 | Step 7 clearance | **#142 merged; clearance development paused.** Original mathematical interference fixed; pre-reaction arrival and conditional control/recovery distinct (65/65, 100.1% CPU). 48 matched loss-following-shot episodes 21→9 (Mainn 13), not proven causal improvement; one mean rebound remains overconfident. Defer further clearance refinement until specific new evidence warrants it. Return to Step 7 foundational positions and set pieces; choose the positional order by evidence, dependencies and approval. Complete the [binding positional checklist](POSITIONAL_INTELLIGENCE_STANDARD.md) once for each *new* foundational position, then use [positional coaching](POSITIONAL_COACHING.md); specialist variants follow later. | [Controlled correction](experiments/clearance/CONTROL_REPORT.md), [prior audit](experiments/clearance/REFRESH.md) |
@@ -17,11 +17,11 @@ The user-approved ten-phase development order and sole record of progress. **Met
 | Factual rules (Phases 2/5/8) | #92/#94 merged. **Paused:** only evidence-backed bounded integrations active. No subjective referee judgement yet. | [Rules integration and resumption gates](#factual-match-integration-merged-94-development-paused) |
 | Protective instincts (Phase 8) | Four steps approved/consolidated on branch `claude/magical-einstein-87c4tq`, **not merged**. Paused pending Unreal/Chaos, rule and player-intelligence dependencies. | [Reference status and remaining limits](superpowers/specs/2026-12-29-neurological-foundations-design.md#all-four-steps-together-where-it-stands) |
 | Statistics / PlayerRank (Phases 9/10) | #107–109 recording audit merged, no gameplay changes. Continuous possession/distance/incident evidence deferred. V8.1 opt-in; rating development paused until stats are reliable and fresh unseen matches available. Kickoff reporting follow-up was recorded as candidate, CI pending in prior checkpoint; verify before relying on it. | [Recording audit](MATCH_STATISTICS_AUDIT.md), [rating validation](PLAYER_RATING_VALIDATION.md) |
-| Unreal visual layer (Phase 10) | Pre-install preparation complete; standalone C++ remains source of simulation. Replay raw 240 Hz data, map one rig/MetaHuman, validate ball rotation and 22-player visual cost after installation. Chaos replacement undecided. | [Sandbox movement contract](SANDBOX_GUIDE.md#unreal-visual-layer--movement-data-contract-29-december-2026) |
+| Unreal visual layer (Phase 10) | Unreal installed; official SMPL plugin isolated build reported in progress. Compare SMPL-X locked-head, v1.1 and SMPL+H; validate live mapping, deformation and rendering cost. Standalone C++ remains production simulation authority; Chaos replacement undecided. | [Sandbox movement contract](SANDBOX_GUIDE.md#unreal-visual-layer--movement-data-contract-29-december-2026) |
 
 **Practice-pitch interface:** mobile player inspector and match controls revised on `ui/practice-brain-inspector`. UI-only; uses existing recorded thoughts and replay frames, with no brain/physics or saved-set-up format changes. Browser acceptance checks cover all inspector tabs, full option list, target preview and mobile width. Review/CI pending. See [practice pitch guide](../practice/README.md).
 
-**Current boundary:** detailed physical work waits for Unreal evaluation; Phase 1 before Phase 2, Phase 3 after a complete authoritative match. Practice brain development proceeds independently only with approval. Keep reserved data locked and do not force behaviour to hit averages.
+**Current boundary:** production physical changes wait for comparative evidence and approval; isolated body research may proceed independently (see [current research checkpoint](history/MUSCULOSKELETAL_RESEARCH_2027-01-01.md)); Phase 1 before Phase 2, Phase 3 after a complete authoritative match. Practice brain development proceeds independently only with approval. Keep reserved data locked and do not force behaviour to hit averages.
 
 ### Known drift: match statistics
 
@@ -47,7 +47,7 @@ Latest merged #147: practice **65/65** locally; sandbox build and deployment pas
 
 ## Current positional development method — football coaching
 
-After GK, CB, FB and CDM foundational review, use the [positional coaching guide](POSITIONAL_COACHING.md) for individual learning: shadow play → varying opposition/negative cases → positional interactions → ordinary match passages. Judge decision realism, overlapping/underlapping opportunities, delivery, defensive protection and recovery in context. Do not rerun broad research or require a statistically improved team aggregate to teach a basic football responsibility. Escalate consequential shared-brain, unit and team changes to the [match-first protocol](TESTING_STANDARD.md#shared-brain-unit-and-team-changes-match-first). **Retain all regressions, protected data, paused physical work, independent capability review and the fixed 110% CPU ceiling versus 4859ec6.**
+After GK, CB, FB and CDM foundational review, use the [positional coaching guide](POSITIONAL_COACHING.md) for individual learning: shadow play → varying opposition/negative cases → positional interactions → ordinary match passages. Judge decision realism, overlapping/underlapping opportunities, delivery, defensive protection and recovery in context. Do not rerun broad research or require a statistically improved team aggregate to teach a basic football responsibility. Escalate consequential shared-brain, unit and team changes to the [match-first protocol](TESTING_STANDARD.md#shared-brain-unit-and-team-changes-match-first). **Retain all regressions, protected data, paused production physical changes, independent capability review and the fixed 110% CPU ceiling versus 4859ec6.**
 
 ## Permanent architecture
 
@@ -61,7 +61,7 @@ Status key: **Complete** = scoped implementation and evidence verified; **Partia
 
 | Phase | Focus | Status / priority |
 |---|---|---|
-| 1 | Physical foundations | Paused pending Unreal; first physical priority on resumption |
+| 1 | Physical foundations | Isolated research active; production changes paused pending comparative evidence |
 | 2 | Continuous physical match execution | Partial, paused; after Phase 1 |
 | 3 | Possession and ground football | Partial; next |
 | 4 | Attacking and defending | Partial; next |
@@ -74,7 +74,7 @@ Status key: **Complete** = scoped implementation and evidence verified; **Partia
 
 ## Phase 1 — Physical foundations
 
-**Paused pending Unreal/Chaos evaluation.** When approved, address meaningful movement/contact failures, body/attribute interactions, energy/non-penetration, recoil, grip, falls and recovery. No artificial caps or cosmetic fixes. Open locomotion and contact cases are listed in [Phase 1A](PHASE_1A_LOCOMOTION.md), [authority evidence](PHYSICS_AUTHORITY_AUDIT.md), [known test failures](KNOWN_TEST_FAILURES.md) and [historical Phase 1 detail](history/roadmap/PHASES_1_TO_5_2026-12-31.md#phase-1--physical-foundations).
+**Production changes paused pending comparative evaluation; isolated research approved.** When production changes are approved, address meaningful movement/contact failures, body/attribute interactions, energy/non-penetration, recoil, grip, falls and recovery. No artificial caps or cosmetic fixes. Open locomotion and contact cases are listed in [Phase 1A](PHASE_1A_LOCOMOTION.md), [authority evidence](PHYSICS_AUTHORITY_AUDIT.md), [known test failures](KNOWN_TEST_FAILURES.md) and [historical Phase 1 detail](history/roadmap/PHASES_1_TO_5_2026-12-31.md#phase-1--physical-foundations).
 
 Gate: physical defects preventing reliable continuous play resolved or explicitly accepted with evidence; no artificial caps, cosmetic fixes or rebuilding functioning physics.
 

@@ -1,0 +1,16 @@
+# Isolated musculoskeletal research — 1 January 2027
+
+Status: user-approved research, not a production architecture change. Results below are reported by Dot in conversation, not independently reproduced from repository artefacts.
+
+- MotionPersona generates movement references; Myodyssey (354 muscles) tracks them in MuJoCo. Feedback replanning after a 25 Ns shove kept one tested body upright for 10 s and ended 9 cm from target. Side/backward trial route error 29.1 to 10.8 cm; peak vertical force 3.90 to 3.19 body weights. Football jockeying and robust contact recovery remain unproven.
+- Walking, jogging (12.4 km/h), braking and physical 90-degree turns reported. Two movement personas on the same anatomy showed distinct styles; adaptation across anatomies is not established.
+- Retain validated speed optimisations and feedback prototype. Blanket clearance adjustment rejected: reduced peak force but worsened penetration/path accuracy. Rotational landing used the wrong support foot; compare the original 416-muscle model on the same measured landing to isolate conversion versus controller. Faster human reference failed anatomical checks before simulation; sprinting remains unvalidated.
+- MANO v1.2 downloaded; official neutral preparation reportedly generated SMPLH_NEUTRAL.pkl with 52 joints, 16 shape parameters and both hands checked against sources. Original MyoAcross reference preparation/validation remains open; cloud capacity and hardware requirements must be checked.
+- Unreal SSD F: accessible per latest update. Official [SMPL Unreal plugin](https://github.com/PerceivingSystems/smpl-unreal) isolated source build reported underway. Rotation maths checked on 668 physical running frames; five bodies' corrective-weight calculation approximately 4 microseconds/frame in isolated C++, excluding rendering. Plugin corrects visible skin deformation, not anatomical mapping or muscle physics.
+- User confirms downloads of latest SMPL-X Blender Extension Add-on, SMPL-X v1.1 DLC and SMPL+H DLC. Installation/export and actual Unreal comparison remain to be verified. Compare locked-head, v1.1 and SMPL+H for visual quality, mapping, body-shape support and total rendering cost. Plugin MIT licence does not cover body assets; verify commercial rights before distribution. Do not commit restricted assets.
+
+## Next gates
+
+Read relevant body/brain maps, roadmap, implementation, tests and prior experiments before changes. Reuse established research and controllers; prefer minimal code. Investigate natural support-foot coordination, landing, braking, sprinting, direction changes, jockeying, kicking, unpredictable contact and distinct anatomies. No artificial foot locks or force suppression. Profile the entire pipeline, not isolated kernels alone. Continue MyoAcross in parallel.
+
+Preserve 240 Hz, five-player experimental limit and existing C++ production body. No replacement without direct comparative evidence, determinism, licensing and production performance gates (including eventual 22-player timing). Keep standalone simulation and presentation separate. Back up validated checkpoints and provide actual movement footage with quantitative results. Escalate genuine blockers or significant architecture decisions.
