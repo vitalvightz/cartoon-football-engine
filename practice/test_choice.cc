@@ -499,7 +499,25 @@ static void goalkeeper_shot_uncertainty() {
     std::printf("Keeper uncertainty: central %.9f -> %.9f, exposed %.9f -> %.9f; absence and mirror preserved\n",central,uncertain_central,exposed,uncertain_exposed);
 }
 
+static void keeper_shot_cache_exact() {
+    Scene s=loss_scene(5,33,14,30.5f);
+    for (int i=0;i<SIDE;i++) s.x[i]+=48;
+    for (int i=SIDE+1;i<ALL;i++) s.x[i]=72+(i%4)*5;
+    s.holder=2; s.ball_x=s.x[2]=80; s.ball_y=s.y[2]=34;
+    s.x[SIDE]=100; s.y[SIDE]=38; s.unsure[SIDE]=4;
+    Moment m;m.imagine(s,Taste{1,0});
+    auto identical=[&] { float memo=m.worth();assert(m.keeper_shot.valid);m.keeper_shot.valid=false;assert(memo==m.worth()); };
+    identical();
+    Undo u; m.move(SIDE+3,88,40,0,0,&u);identical();m.put_back(u);identical();
+    Undo keeper; m.move(SIDE,97,33,0,0,&keeper);identical();m.put_back(keeper);identical();
+    s.unsure[SIDE]=.25f;m.imagine(s,Taste{1,0});identical();
+    s.x[s.holder]=s.ball_x=82;s.y[s.holder]=s.ball_y=31;
+    m.imagine(s,Taste{1,0});identical();
+    std::puts("Keeper lane memo: exact with fresh evaluation after outfield/keeper moves, undo, variance and ball-location changes");
+}
+
 int main() {
+    keeper_shot_cache_exact();
     goalkeeper_shot_uncertainty();
     tackle_outcomes();
     movement_consequences();

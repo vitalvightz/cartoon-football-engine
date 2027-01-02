@@ -1,0 +1,9 @@
+# Numerical reuse checkpoint — validation pending
+
+The first expected-value candidate passed fixed CPU at 107.55%, but cost 6.28% more total thinking CPU than the same-session combined baseline. Profiling 12 ordinary native 25s simulations (fresh seeds 8621001..12) found 134,558 uncertain goalkeeper shot calls, 133,657 inside Moment::worth. 119,781 (89.62%) of those had the same exact five-value scene key as the preceding call observed at the same Moment address; 123,203 of all calls (91.56%) matched one of the previous eight call keys. These are measured repetition counts, not measured cache-hit rates, because a stack address can be reused.
+
+A scoped experiment reuses only the goalkeeper lane-openness factors inside the existing Moment. Key contains ball x/y, keeper x/y, keeper positional variance; these are exactly the input values on which the four fixed keeper-only ray calculations depend. Finishing and hurry still determine aiming accuracy separately; all other defenders are evaluated exactly as before. Key comparison makes moves/undo/re-imagine safe without adding tactical rules or changing uncertainty. No new global memory or perception.
+
+Native regression verifies exact same Moment value with cache hit/miss after outfield moves, keeper moves, undo, changed variance and changed ball position. It passed, including the original uncertainty, tackle, leg, keeper and decision checks. Fresh full defined-field trace parity and full repeated CPU gate are required before retaining the cache. The original candidate's 320 paired ordinary run is underway; cache must match the original runtime, not improve results by numerical accident.
+
+High-quality footage of two directionally opposite judgment changes and a fully live retained shot control was delivered. No merge or performance-improvement claim.

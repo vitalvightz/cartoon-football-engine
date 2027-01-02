@@ -72,10 +72,19 @@ static double uncertain_keeper(double along, double off, double len, double sd) 
     }
     return std::clamp(sum,0.,1.);
 }
-static float shot_at(const Scene& s, float x, float y, float finishing, float hurry, float* at, int end) {
+static float shot_at(const Scene& s, float x, float y, float finishing, float hurry, float* at, int end, KeeperShotCache* memo = nullptr) {
     float d = far(x, y, LONG, MIDDLE); if (at) *at = MIDDLE; if (d > SHOT_RANGE) return 0;
     float angle = .12f+.24f*(1-finishing)+.10f*hurry, best = 0;       // how far a shot in a match strays: a moving ball, a run, a man on him
+    const bool uncertain = s.x[SIDE] > -50 && s.unsure[SIDE] > 0;
+    bool reuse = false;
+    if (memo && uncertain) {
+        const float key[] = {x,y,s.x[SIDE],s.y[SIDE],s.unsure[SIDE]};
+        reuse = memo->valid && std::equal(key,key+5,memo->key);
+        if (!reuse) { std::copy(key,key+5,memo->key); std::fill(memo->open,memo->open+4,1.f); memo->valid = true; }
+    }
+    int which=0;
     for (float aim : {-2.9f, -1.4f, 1.4f, 2.9f}) {
+        const int lane=which++;
         float ty = MIDDLE+aim, dx = LONG-x, dy = ty-y, len = std::sqrt(dx*dx+dy*dy)+1e-3f;
         float spread = angle*d*std::min(4.f, len/std::max(dx, 1.f));        // from the side the goal is narrow
         float wide = (POST-std::fabs(aim))/spread, inside = (POST+std::fabs(aim))/spread;
@@ -83,9 +92,14 @@ static float shot_at(const Scene& s, float x, float y, float finishing, float hu
         float open = 1;
         for (int i = SIDE; i < end; i++) {
             float along = ((s.x[i]-x)*dx+(s.y[i]-y)*dy)/len, off = std::fabs((s.x[i]-x)*dy-(s.y[i]-y)*dx)/len;
-            if (i == SIDE && s.x[i] > -50 && s.unsure[i] > 0) {
+            if (i == SIDE && uncertain) {
+                if (reuse) { open *= memo->open[lane]; continue; }
                 const double sd = std::sqrt(double(s.unsure[i]))*(len-1e-3f)/len;
-                if (sd > 0) { open *= 1-.8f*float(uncertain_keeper(along,off,len,sd)); continue; }
+                if (sd > 0) {
+                    const float keeps_out = 1-.8f*float(uncertain_keeper(along,off,len,sd));
+                    if (memo) memo->open[lane] = keeps_out;
+                    open *= keeps_out; continue;
+                }
             }
             if (along < .3f || along > len+1) continue;
             float has = along/24;                                       // s before it is level with him
@@ -358,7 +372,7 @@ float Moment::worth() const {
         Found best{0, 0, 0}; for (int k = w; k < w+(w < CARRY ? EACH : 1); k++) { float v = on[k] ? chance[k]*good[k]-(1-chance[k])*harm[k] : 0; if (v > best.v) best = {v, tx[k], ty[k]}; }
         if (best.v > 0) found[n++] = best;
     }
-    if (s.holder >= 0) { float v = shot(s, s.ball_x, s.ball_y, .75f, hurry); if (v > .01f) found[n++] = {v, LONG, MIDDLE}; }
+    if (s.holder >= 0) { float v = shot_at(s, s.ball_x, s.ball_y, .75f, hurry, nullptr, ALL, &keeper_shot); if (v > .01f) found[n++] = {v, LONG, MIDDLE}; }
     // More ways out are better, the best most of all; a second one in the same place is hardly another way.
     std::sort(found, found+n, [](const Found& a, const Found& b) { return a.v > b.v; });
     float sum = 0, fx[SIDE+7], fy[SIDE+7]; for (int a = 0; a < n; a++) fx[a] = found[a].x, fy[a] = found[a].y;

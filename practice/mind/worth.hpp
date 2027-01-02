@@ -17,6 +17,10 @@ inline float may_play(float short_of_it, float doubt) { return likely(short_of_i
 float in_his_way(float x, float y, float vx, float vy, float unsure, float px, float py, float goal);     // the chance that somebody is in front of the man with the ball at (px, py), between him and the goal at x = goal
 Scene other_side(const Scene&);             // the same moment from the other end; the holder is lost
 
+// Keeper-only shot-lane openness depends on these five exact scene values,
+// not on which other player Moment::move has temporarily moved.
+struct KeeperShotCache { float key[5], open[4]; bool valid = false; };
+
 struct Undo;
 // A scene and everything its holder could do next. Moving one player changes only what he has a part in, so trying out
 // where one man might go costs little.
@@ -43,7 +47,8 @@ struct Moment {
 private:
     void ways_to(int mate, Undo*); void goals(int from, int to); void costs() const; void first_there(Undo*); void opponent(int i, int from, int to); void covers(int i, int from, int to); void presses(int i); void open_ground(int i, int from, int to);
 public:
-    mutable float cost[WAYS], kept_from_us; mutable bool costed = false;      // what losing it there costs, once weighed. It hangs on where our own men are alone, so it lasts while only opponents move. Last in here: it is remembered, not part of the moment
+    mutable float cost[WAYS], kept_from_us; mutable bool costed = false;      // what losing it there costs, once weighed. It hangs on where our own men are alone, so it lasts while only opponents move.
+    mutable KeeperShotCache keeper_shot;         // remembered by exact scene key, not a part of the imagined state
 };
 // What trying something out has changed, so that it can be put back. A moment is far bigger than what one man's move alters, so this is much cheaper than a copy.
 struct Undo {
