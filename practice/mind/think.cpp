@@ -896,6 +896,7 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     const Taste taste{(1.6f-1.2f*g.directness)*(1+fresh*(.6f-1.2f*g.on_win)), 0}; float bx = m.sees.ball_x, by = m.sees.ball_y;
     Moment a, b; pass_scene(a, m, n, s.me, s.me, taste, r.passing, coming ? coming->unclean : 0); bool still = m.sees.restart || a.s.safe;
     float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS], hurry = a.hurried(); a.weigh(chance, good, harm);
+    const float as_it_is = a.weighed_worth(chance, good, harm);
     for (int w = 0; w < Moment::CARRY; w++) chance[w] *= is_there(n.doubt[w/Moment::EACH]);
     Option o[64]; uint32_t slots[64]; float ends[64]; int k = 0;       // ends: s until each has come off
     // Pass slots are the existing receiver/variant indices, not their rank or filtered list index.
@@ -903,7 +904,6 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     auto add = [&](uint32_t slot, Kind kind, int who, float x, float y, float likely, float gain, float end = 0) {
         int i = offer(o, slots, k, {kind, int8_t(who), x, y, likely, gain, gain, 0, 0}, slot); if (i >= 0) ends[i] = end; return i;
     };
-    const float as_it_is = a.worth();
     auto then = [&](float takes, int who, float x, float y, float vx, float vy) {     // how it looks once that has come off, so far as he can tell
         Scene c = moment(m, n, s.me, takes, who, {x, y}, takes);       // whoever has it then has it by this very choice: a mate has only just got it, and he himself kept it because he meant to. Losing it on the way is counted apart
         c.safe = false; c.vx[who] = vx; c.vy[who] = vy; b.imagine(c, taste); const float sure = trust(takes); return (sure*b.worth()+(1-sure)*as_it_is)*std::exp(-later*takes);
@@ -916,7 +916,8 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     auto robbed_here = [&] { Now r = n; r.x[s.me] = bx-AHEAD_OF_HIM; r.y[s.me] = by; r.vx[s.me] = r.vy[s.me] = 0; b.imagine(moment(m, r, s.me, .7f, SIDE+onto, {bx, by}, .7f), Taste{1, 0}); return taste.loss*b.worth(); };
     const float tackled = still ? harm[Moment::HERE] : robbed_here();
     auto cut_out = [&](int w) { int who = 0; for (int i = 1; i < SIDE; i++) if (a.stops[i][w] < a.stops[who][w]) who = i; Point at; float when; a.meets(who, w, at, when); return lost(a.event_time(when), who, at.x, at.y); };
-    float on_him = 9; for (int i = SIDE; i < ALL; i++) on_him = std::min(on_him, soon(a.s.x[i], a.s.y[i], a.s.vx[i], a.s.vy[i], bx, by, ORDINARY.top, ORDINARY.accel));
+    float on_him = 9;
+    for (int i = 0; i < SIDE; i++) on_him = std::min(on_him, a.room[i][Moment::HERE]);
     auto keeps = [&](float t) {                              // the chance nobody has it off him while he stands on it, or gets himself round, for so long
         return 1-robbed(on_him, t-NOTICE-on_him);
     };

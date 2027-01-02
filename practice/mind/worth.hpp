@@ -45,9 +45,11 @@ struct Moment {
     float hurried() const;                                      // 0 all the time he wants, 1 none
     // For each way: the chance it comes off, what it is worth if so, and what it costs if not.
     void weigh(float* chance, float* good, float* harm) const;
+    float weighed_worth(const float* chance, const float* good, const float* harm) const;  // unmodified outputs of weigh
     float worth() const;                                        // good ways count most, then the ground that is ours to use next
 private:
-    void ways_to(int mate, Undo*); void goals(int from, int to); void costs() const; void first_there(Undo*); void opponent(int i, int from, int to); void covers(int i, int from, int to); void presses(int i); void open_ground(int i, int from, int to);
+    struct Targets;
+    void ways_to(int mate, Undo*); void goals(int from, int to); void costs() const; void first_there(Undo*); void opponent(int i, int from, int to, const Targets* targets = nullptr); void covers(int i, int from, int to, const Targets* targets = nullptr); void presses(int i); void open_ground(int i, int from, int to);
 public:
     mutable float cost[WAYS], kept_from_us; mutable bool costed = false;      // what losing it there costs, once weighed. It hangs on where our own men are alone, so it lasts while only opponents move.
     mutable KeeperShotCache keeper_shot;         // remembered by exact scene key, not a part of the imagined state

@@ -503,6 +503,44 @@ static void goalkeeper_shot_uncertainty() {
     std::printf("Keeper uncertainty: central %.9f -> %.9f, exposed %.9f -> %.9f; absence and mirror preserved\n",central,uncertain_central,exposed,uncertain_exposed);
 }
 
+static void paired_passes() {
+    Scene s = loss_scene(5,33,14,30.5f);
+    s.vx[9] = 3;
+    Moment m;
+    m.imagine(s, Taste{1,0});
+    auto check = [&] {
+        float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS];
+        m.weigh(chance, good, harm);
+        assert(m.weighed_worth(chance, good, harm) == m.worth());
+        auto arrival = [&](int i, int w) {
+            return soon(m.s.x[i], m.s.y[i], m.s.vx[i], m.s.vy[i], m.tx[w], m.ty[w], ORDINARY.top, ORDINARY.accel);
+        };
+        for (int i = 0; i < SIDE; ++i)
+            assert(std::abs(m.room[i][Moment::HERE]-arrival(SIDE+i, Moment::HERE)) < 1e-5f);
+        constexpr int target = 9*Moment::EACH;
+        for (int w : {target,target+1}) {
+            assert(m.tx[w] == m.tx[w+2] && m.ty[w] == m.ty[w+2]);
+            assert(m.comes[w] == m.comes[w+2] && m.takes[w] != m.takes[w+2]);
+            for (int i = 0; i < SIDE; ++i) {
+                assert(std::abs(m.room[i][w]-arrival(SIDE+i, w)) < 1e-5f);
+                assert(m.room[i][w] == m.room[i][w+2]);
+                assert(m.back[i][w] == m.back[i][w+2]);
+                assert(m.held_back[i][w] == m.held_back[i][w+2]);
+            }
+        }
+    };
+    check();
+    const float original = m.worth();
+    for (int player : {9, SIDE+2}) {
+        Undo undo;
+        m.move(player,53,31,-2,1,&undo);
+        check();
+        m.put_back(undo);
+        check();
+        assert(original == m.worth());
+    }
+}
+
 static void keeper_shot_cache_exact() {
     Scene s=loss_scene(5,33,14,30.5f);
     for (int i=0;i<SIDE;i++) s.x[i]+=48;
@@ -662,6 +700,7 @@ int main() {
     shared_pass_clock();
     shared_recovery_value();
     attacking_arrival_forecast();
+    paired_passes();
     keeper_shot_cache_exact();
     goalkeeper_shot_uncertainty();
     tackle_outcomes();
