@@ -298,17 +298,16 @@ static void keeper_recovery_forecast() {
         n.vy[0]=0; n.y[0]=target.y;
         auto set=forecast(2,.9f); assert(std::abs(set.x[0]-target.x)<1e-5f && set.y[0]==target.y);
         n.x[0]=8.8f; auto advanced=forecast(2,.9f); assert(advanced.x[0]>target.x && advanced.x[0]<n.x[0]);
-        // Self keeper, other possible holder, loose ball and restart retain
-        // their previous, separate scene rules; no global keeper/model change.
+        // Self keeper and restart retain their previous rules; live forecasts share recovery.
         auto own=forecast(0,.9f); assert(std::abs(own.x[0]-n.x[0])<1e-5f);
-        auto next=forecast(2,.9f,21); assert(std::abs(next.x[0]-target.x)<1e-5f);
-        auto credible=other_side(moment(m,n,2,.9f,21,{16,34},.7f,true));
+        auto next=forecast(2,.9f,21); assert(next.x[0]==advanced.x[0]);
+        auto credible=other_side(moment(m,n,2,.9f,21,{16,34},.7f));
         assert(credible.x[0]>target.x && credible.x[0]<n.x[0]);
-        m.holder=NOBODY; auto loose=forecast(2,.9f); assert(std::abs(loose.x[0]-target.x)<1e-5f);
+        m.holder=NOBODY; auto loose=forecast(2,.9f); assert(loose.x[0]==advanced.x[0]);
         m.holder=20;m.sees.restart=2;auto restart=forecast(2,.9f);assert(std::abs(restart.x[0]-target.x)<1e-5f);
         m.sees.restart=0;m.holder=2;n.x[SIDE]=90; n.y[SIDE]=44;
         auto attack=moment(m,n,3,.9f,2,{90,34});const auto opp=keeps_goal(15,34,false);
-        assert(std::abs(attack.x[SIDE]-(LONG-opp.x))<1e-5f && attack.y[SIDE]==opp.y);
+        assert(attack.x[SIDE]>n.x[SIDE] && attack.x[SIDE]<LONG-opp.x && attack.y[SIDE]<n.y[SIDE] && attack.y[SIDE]>opp.y);
     }
 }
 

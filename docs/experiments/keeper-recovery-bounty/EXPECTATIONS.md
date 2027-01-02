@@ -1,0 +1,13 @@
+# Bounty #2 independent audit expectations
+
+The original 108 pairs generator was not committed or supplied; reported 54 unique starts × two repetitions cannot be reproduced byte-for-byte. Reconstruct transparent 108 pairs (54 varied geometry × two mirrored sides/seed repeats), live four seconds. No reserved data. Baseline a934f521; candidate bb02ee7; both changed files exact blobs.
+
+Expected mathematical invariant: defending goalkeeper's perceived position/velocity/uncertainty yields equivalent recovery in both team directions under 180-degree rotation, including noncentral x/y and velocity; current holder, alternative holder and genuinely loose conditional scenes use same existing integrator. No instant position in open play; preserve set/safe/restart/self cases and ordinary observed covariance. Existing generic observer legs remain an approximate movement prior; not a full physical turn or keeper ability model.
+
+Live controlled starts: central, oblique and far attacking setups; set, wide-displaced, advanced keepers; opponent-held, our-held and loose; moving-toward vs away vary. Rating 60/85 as different starting evidence; 54 geometries before mirror. Inspect all first choices, raw tactical value, option target and effort; look at natural events, shot location/keeper relationship, save/catch, and turnover. Different decision is not improved decision. No statistical target.
+
+Professional learning: use existing German full pitch source and predeclared eligibility (keeper displaced relative to expected reference at turnover/attack with both keeper and ball observed; no result filtering). Compare native forecast at same actual thought to subsequent observed goalkeeper positions and actual selected options, caution uncertainty and fixed others. Whole phase from source before event through resolution, independent shadows only.
+
+Ordinary match 320 pairs and full regression/110% fixed gate vs 4859ec6 only after meaningful causal checks. Coordinate serial gate with root.
+
+Professional eligibility: archived #175 full-pitch German replay source, both keeper and ball directly observed and live, ball within 35m of own goal on opponent possession/loose, keeper at least 3m from existing target. 55 eligible complete passages in 3 source matches, first two chronological eligible per match (6 complete passages ×2 CB shadows) irrespective outcomes; this is selected for keeper movement relevance, not performance claims. Full frame, thought and event parity before using direct trace. Notes.when is nominal horizon, not actual conditional Scene.since when loose; only matched known-holder and same actual next holder at horizon support quantitative forecast accuracy, not retrospective proof.
