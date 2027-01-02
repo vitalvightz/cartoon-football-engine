@@ -538,7 +538,7 @@ static void attacking_arrival_forecast() {
         assert(arrival>AHEAD[1] && value>early);
         Notes notes{};Shout shout{};without_it(m,s,team,n,0,shout,&notes,true);
         assert(notes.future_holder==best/Moment::EACH && notes.future_weight>0 && notes.future_weight<=trust(arrival));
-        assert(notes.when[0]==AHEAD[0] && notes.when[1]==arrival);
+        assert(notes.when[0]==AHEAD[0] && notes.when[1]==arrival && notes.next_holder[1]==best/Moment::EACH);
         auto hold=moment(m,n,s.me,arrival,6,{n.x[6],n.y[6]});auto receive=moment(m,n,s.me,AHEAD[1],best/Moment::EACH,{launch.tx[best],launch.ty[best]},arrival);
         assert(hold.since==receive.since && hold.since==arrival && receive.late>0);
         Imagined im{}; im.worth_it[0]=true; im.taste[0]=taste;

@@ -584,13 +584,6 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
             Scene at = moment(m, n, s.me, AHEAD[1], next, to, arrives);
             at.safe = false; at.vx[receiver] = launch.s.vx[receiver]*.5f; at.vy[receiver] = launch.s.vy[receiver]*.5f;
             successor.emplace(); successor->imagine(at, taste); future_weight = confidence;
-            // The late attack picture is the event's time, just as an arriving
-            // loose ball is. Compare the held and received alternatives there;
-            // do not extend the separate short forecast used for pressing.
-            if (!next_shooter && arrives > AHEAD[1]) {
-                Point p=gets_to(has,arrives);
-                im.at[0][1].imagine(moment(m,n,s.me,arrives,has,{clamp(p.x,0,LONG),clamp(p.y,0,WIDE)}),taste);
-            }
             if (notes) notes->future_holder = next, notes->future_weight = confidence;
         }
     }
@@ -602,10 +595,9 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
     const Places places(m, s, team, n, m.side_on_ball > 0, {m.place_x, m.place_y}); std::optional<Places> if_lost; if (back > .02f) if_lost.emplace(m, s, team, n, false, belongs(m, s, team, n, false));
     auto costs = [&](float x, float y) { const float c = places.costs(!s.me, x, y); return if_lost ? c+back*(if_lost->costs(!s.me, x, y)-c) : c; };
     // Cache shared conditional coverage once per picture, not once per option.
-    std::optional<Places> coverage[2], after_pass, event_wait, event_receive;
+    std::optional<Places> coverage[2], after_pass, event_receive;
     if (mine && successor && successor->s.since > AHEAD[1]) {
         const Point home{m.place_x,m.place_y};
-        event_wait.emplace(m,s,team,n,true,home,&im.at[0][1].s);
         event_receive.emplace(m,s,team,n,true,home,&successor->s);
     }
     if (im.worth_it[1]) {
@@ -633,11 +625,15 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
         for (int h = 0; h < 2; h++) {
             const float p = outcome.possession;
             if (!coverage[h]) {
-                if (h && event_wait && kind==Kind::go) {
+                if (h && event_receive && kind==Kind::go) {
                     float px,py,pv;way.at(s,h,successor->s.since,px,py,pv);
-                    float c=event_wait->costs(false,px,py);c+=future_weight*(event_receive->costs(false,px,py)-c);
-                    if(if_lost)c+=back*(if_lost->costs(false,way.x[h],way.y[h])-c);
-                    open += .5f*c;
+                    // The later event is only one possible outcome. Keep
+                    // the ordinary no-transfer cost at its own sample time.
+                    // The receiving branch uses the same arrival as tactical value.
+                    const float c=costs(way.x[h],way.y[h]);
+                    float after=event_receive->costs(false,px,py);
+                    if(if_lost)after+=back*(if_lost->costs(false,way.x[h],way.y[h])-after);
+                    open += .5f*(c+future_weight*(after-c));
                 } else open += .5f*costs(way.x[h], way.y[h]);
                 continue;
             }
@@ -762,7 +758,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
     }
     if (explains && attacking && best.kind == Kind::go) imagine(im, s, Way(s, best.x, best.y, best.pace), p_without, &m.why);
     if (notes) {
-        const Way way(s,best.x,best.y,best.pace);int side=p_without>.5f?0:1;for(int h=0;h<2;h++){const Scene& scene=im.at[side][h].s;float t=h && event_wait && !side ? scene.since : AHEAD[h];note(*notes,h,t,scene,side);float px,py,pv;way.at(s,h,t,px,py,pv);notes->next_x[h][s.me]=px;notes->next_y[h][s.me]=py;}
+        const Way way(s,best.x,best.y,best.pace);int side=p_without>.5f?0:1;for(int h=0;h<2;h++){const bool reception=h && event_receive && !side; const Scene& scene=reception ? successor->s : im.at[side][h].s;float t=reception ? scene.since : AHEAD[h];note(*notes,h,t,scene,side);float px,py,pv;way.at(s,h,t,px,py,pv);notes->next_x[h][s.me]=px;notes->next_y[h][s.me]=py;}
         if (im.worth_it[0]) note_press(*notes, im.at[0][0]);
         if (im.worth_it[1]) note_risks(*notes, im.at[1][0]);
     }
