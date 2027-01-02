@@ -503,6 +503,39 @@ static void goalkeeper_shot_uncertainty() {
     std::printf("Keeper uncertainty: central %.9f -> %.9f, exposed %.9f -> %.9f; absence and mirror preserved\n",central,uncertain_central,exposed,uncertain_exposed);
 }
 
+// Match the same release geometry, not a distance or shooting-frequency target.
+static void keeper_shot_motion() {
+    Scene s{}; for (int i=0;i<ALL;i++) s.x[i]=-999;
+    s.x[SIDE]=98; s.y[SIDE]=39;
+    for(float variance:{0.f,4.f,16.f}) {
+        s.unsure[SIDE]=variance;
+        s.vy[SIDE]=-5; const float returning=shot(s,75,34,.75f,0);
+        s.vy[SIDE]=5; const float departing=shot(s,75,34,.75f,0);
+        assert(returning<departing);
+        s.y[SIDE]=29;s.vy[SIDE]=5;
+        assert(std::fabs(shot(s,75,34,.75f,0)-returning)<1e-6f);
+        s.y[SIDE]=39;
+        std::printf("Shot motion variance %.1f returning %.6f departing %.6f\n",variance,returning,departing);
+    }
+    s.unsure[SIDE]=0;s.y[SIDE]=53;s.vy[SIDE]=-5;
+    const float stranded=shot(s,75,34,.75f,0);s.vy[SIDE]=5;
+    assert(std::fabs(shot(s,75,34,.75f,0)-stranded)<1e-5f && stranded>.05f);
+    s.x[SIDE]=-999;
+    assert(std::fabs(shot(s,75,34,.75f,0)-stranded)<1e-5f);
+    // Same scene, same chance geometry, different remaining preparation.
+    // The preview has already spent .15 s; turning and the swing overlap.
+    s.x[SIDE]=98; s.y[SIDE]=39; s.vy[SIDE]=-3; s.unsure[SIDE]=1;
+    s.holder=6;s.ball_x=s.x[6]=75;s.ball_y=s.y[6]=34;
+    Moment ready, wait, turn;
+    ready.imagine(s,Taste{1,0},.75f,0,0);
+    wait.imagine(s,Taste{1,0});
+    s.vx[6]=-3;
+    turn.imagine(s,Taste{1,0},.75f,0,0);
+    const float r=ready.shooting(.75f,0), w=wait.shooting(.75f,0), t=turn.shooting(.75f,0);
+    std::printf("Shot preparation preview %.6f full %.6f turn %.6f\n",r,w,t);
+    assert(t<r && w<r);
+}
+
 static void paired_passes() {
     Scene s = loss_scene(5,33,14,30.5f);
     s.vx[9] = 3;
@@ -553,6 +586,8 @@ static void keeper_shot_cache_exact() {
     Undo u; m.move(SIDE+3,88,40,0,0,&u);identical();m.put_back(u);identical();
     Undo keeper; m.move(SIDE,97,33,0,0,&keeper);identical();m.put_back(keeper);identical();
     s.unsure[SIDE]=.25f;m.imagine(s,Taste{1,0});identical();
+    s.vy[SIDE]=4;m.imagine(s,Taste{1,0});identical();
+    Undo motion; m.move(SIDE, s.x[SIDE],s.y[SIDE],0,-4,&motion);identical();m.put_back(motion);identical();
     s.x[s.holder]=s.ball_x=82;s.y[s.holder]=s.ball_y=31;
     m.imagine(s,Taste{1,0});identical();
     std::puts("Keeper lane memo: exact with fresh evaluation after outfield/keeper moves, undo, variance and ball-location changes");
@@ -703,6 +738,7 @@ int main() {
     paired_passes();
     keeper_shot_cache_exact();
     goalkeeper_shot_uncertainty();
+    keeper_shot_motion();
     tackle_outcomes();
     movement_consequences();
     keeper_recovery_forecast();

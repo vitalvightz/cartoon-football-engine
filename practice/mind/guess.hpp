@@ -53,6 +53,27 @@ inline float soon(float x, float y, float vx, float vy, float tx, float ty, floa
 constexpr float TURNS_WITH_IT = 3.2f, WITH_IT = .87f;       // m/s^2; the share of his top speed a middling man runs at with the ball, as with_it has it
 inline float gets_round(float vx, float vy, float ux, float uy) { float wrong = -(vx*ux+vy*uy); return wrong > 0 ? wrong/TURNS_WITH_IT : 0; }
 
+// The existing movement-option integrator: gain ground with the legs, not by
+// assuming the destination is already reached.
+inline void run_on(float dt, const Legs& legs, float top, float& speed, float& distance) {
+    const float fast = std::max(0.f, speed)/legs.top, then = speed < top ? std::min(top, speed+legs.accel*(1-fast*fast)*dt) : top;
+    distance += .5f*(speed+then)*dt; speed = then;
+}
+
+// The observed drift has already been applied. Only add reachable
+// recovery toward the keeper's expected place, using the same legs.
+inline void keeper_recover(float& x, float& y, float tx, float ty, float vx, float vy, float t, float on) {
+    const float dx = tx-x, dy = ty-y, d = std::hypot(dx, dy);
+    if (d > 0) {
+        const float ux = dx/d, uy = dy/d, v = vx*ux+vy*uy;
+        float speed = v, runs = 0;
+        for (int i = 0; i < 3; i++) run_on(t/3, ORDINARY, ORDINARY.top, speed, runs);
+        const float extra = clamp(runs-v*on, 0, d);
+        x += ux*extra; y += uy*extra;
+    }
+}
+constexpr float SWINGS = .2f;          // s: kick commitment (BACKSWING in world.cpp)
+
 // A ball along the ground as he expects it to slow down. A good reader has it about right (.8 m/s^2 of grass, and the air);
 // a poor one thinks it will keep going.
 constexpr float AIR = .011f;         // 1/m: how much of its speed the air takes off a ball for each metre and each m/s, rolling or flying. People have the fall of a ball and its slowing from long practice

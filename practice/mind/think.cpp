@@ -195,13 +195,6 @@ static void race(const Mind& m, const Self& s, Now& n) {
     if (n.first_them <= std::max(n.first_me, n.first_mates)) for (int i = 0; i < SIDE; i++) { float& t = i == s.me ? n.me_at_him : n.mates_at_him; t = std::min(t, there(i, n.him)+at_him); }
 }
 
-// The existing movement-option integrator: gain ground with the legs, not by
-// assuming the destination is already reached.
-static inline void run_on(float dt, const Legs& legs, float top, float& speed, float& distance) {
-    const float fast = std::max(0.f, speed)/legs.top, then = speed < top ? std::min(top, speed+legs.accel*(1-fast*fast)*dt) : top;
-    distance += .5f*(speed+then)*dt; speed = then;
-}
-
 // The scene's place error carries existing speed error and its covariance with place forward
 // (Var(X+cV)); strays_by is still the measured movement error from a known starting state.
 // The moment t from now, seen from the side with the ball, if `who` has it at `at`. Everyone carries on, except that the first to the ball goes to it, the nearest without it closes him down,
@@ -214,16 +207,7 @@ static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, P
     if (keeper != me && m.sees.playing[keeper]) {
         Point k = keeps_goal(keeper ? LONG-at.x : at.x, at.y, false);
         if (!s.safe) { // defending keeper: he may be recovering, not already there
-            const float dx = (keeper ? LONG-k.x : k.x)-s.x[keeper], dy = k.y-s.y[keeper], d = std::hypot(dx, dy);
-            if (d > 0) {
-                const float ux = dx/d, uy = dy/d, v = n.vx[keeper]*ux+n.vy[keeper]*uy;
-                float speed = v, runs = 0;
-                for (int i = 0; i < 3; i++) run_on(t/3, ORDINARY, ORDINARY.top, speed, runs);
-                // Coasting already counted his observed movement; add only reachable
-                // progress toward the expected place. Keep the observed speed/blur.
-                const float extra = clamp(runs-v*on, 0, d);
-                s.x[keeper] += ux*extra; s.y[keeper] += uy*extra;
-            }
+            keeper_recover(s.x[keeper], s.y[keeper], keeper ? LONG-k.x : k.x, k.y, n.vx[keeper], n.vy[keeper], t, on);
         } else { s.x[keeper] = keeper ? LONG-k.x : k.x; s.y[keeper] = k.y; }
     }
     if (!s.safe) {
@@ -564,7 +548,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
         Moment launch;
         pass_scene(launch, m, n, s.me, has, taste);
         float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS]; launch.weigh(chance, good, harm);
-        float alternatives = 0, best = 0, other = shot(launch.s, launch.s.ball_x, launch.s.ball_y, .75f, launch.hurried(), nullptr);
+        float alternatives = 0, best = 0, other = launch.shooting(.75f, launch.hurried(), nullptr);
         int target = NOBODY;
         for (int j = 0; j < SIDE; j++) {
             float value = 0;
@@ -784,7 +768,7 @@ constexpr int THINKS_THROUGH = 8;      // passes. Experienced players think of f
 // A ball on its way to him can be played as it comes. He pictures the moment it reaches him: what he could do with it there and then, less cleanly the faster it comes and the worse his touch, beside
 // having it under control a moment later, with everybody that much nearer. Nothing says when a man should play it first time: that is for the men closing in, his touch and what is on to decide.
 constexpr float SETTLES = .45f;        // s from the ball reaching him until he can have played it if he brings it down first: .25 for the touch, .2 for the leg to go back (world.cpp)
-constexpr float SWINGS = .2f;          // s: once his leg is going back he is committed (BACKSWING in world.cpp)
+
 constexpr float LEAVES = 12;           // m/s: about how fast a pass leaves him (11.8 for 1,170 real balls played first time)
 constexpr float OPENS = 1.2f;          // rad: how far to either side of the way he faces he can play it without turning first
 // What stays on a ball of the speed it came with, as a share, when he takes it or strikes it: the spread of his first touch (world.cpp, spills). Across the pass it turns it, by about .7 of the whole.
@@ -971,7 +955,7 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
         }
     }
     const int after_clearance = k;
-    float aim, score = shot(a.s, bx, by, r.finishing, hurry, &aim);
+    float aim, score = a.shooting(r.finishing, hurry, &aim);
     if (score > .015f && !(still && bx < 70) && can_play(LONG, aim)) { const float turn = a.round_to(LONG, aim), free = turn > 0 ? keeps(turn) : 1; add(shooting, Kind::shoot, NOBODY, LONG, aim, free*score, free*(score-(1-score)*taste.loss*.006f)-(1-free)*tackled); }
     // Keeping it scores nothing by itself: sooner or later he has to do something with it. How things look counts in full when he has just got it, for something better usually turns up (real men free on the ball keep it 1.6 s in the middle, one in a hundred over 7 s);
     // the longer he has had it, the less he hopes for more than the best he can do now, and what keeping it changes. Standing still is judged so from the start: over 1,619 real waits what came of it was a third less than he hoped. Without this a man with every mate marked stood on it for a minute.
