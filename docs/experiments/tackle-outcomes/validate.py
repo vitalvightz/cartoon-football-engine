@@ -5,9 +5,10 @@ Only historical German learning matches; do not open reserved.
 import argparse, collections, ctypes as C, json, math, pathlib, sys
 import numpy as np
 from practice import lab, replay
-def select(folder):
+def select(folder, excluded=(), fresh=False):
     cases=[]
     for i,q in enumerate(replay.attacks(folder,most=18)):
+        if i in excluded: continue
         us,them,b,has,hit,_=q
         # Find a close challenge after a visible approach, not a pre-beaten defender.
         # At most one start per professional possession passage.
@@ -17,7 +18,11 @@ def select(folder):
             who=1+int(d.argmin())
             cut=j-5
             initial=np.linalg.norm(us[cut,who]-b[cut,:2])
-            if d.min()>2.5 or not 1.6<initial<9 or initial<d.min()+.25: continue
+            if fresh:
+                # New source passages, including already-engaged defenders,
+                # a carrier changing pace and a close jockeying opportunity.
+                if d.min()>3.5 or not .6<initial<7: continue
+            elif d.min()>2.5 or not 1.6<initial<9 or initial<d.min()+.25: continue
             v=np.concatenate([(us[cut+1]-us[cut-1])*2.5 if cut else q[5],(them[cut+1]-them[max(cut-1,0)])*5/(1+(cut>0))])
             if not np.isfinite(v).all(): continue
             speed=np.linalg.norm(v[11+has[cut]])
@@ -29,9 +34,10 @@ def select(folder):
     K=collections.defaultdict(list)
     for c in cases:K[(c['zone'],c['cover'],c['speed']>=3,c['angle']>0)].append(c)
     chosen=[]
-    while any(K.values()) and len(chosen)<320:
+    limit=240 if fresh else 320
+    while any(K.values()) and len(chosen)<limit:
         for group in K.values():
-            if group and len(chosen)<320:chosen.append(group.pop(0))
+            if group and len(chosen)<limit:chosen.append(group.pop(0))
     return chosen
 
 def events(F,T,E,seconds):
@@ -92,13 +98,14 @@ def match(seed):
     a=events(f,t,e,120);a.update(seed=seed);return a
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('mode',choices=['select','live','shadow','match']);p.add_argument('folder');p.add_argument('cases');p.add_argument('out');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('mode',choices=['select','live','shadow','match']);p.add_argument('folder');p.add_argument('cases');p.add_argument('out');p.add_argument('--exclude');p.add_argument('--first',type=int,default=8600001);a=p.parse_args()
     if a.mode=='select':
-        cases=select(a.folder)
-        for i,c in enumerate(cases):c.update(seed=8400001+i,ability=[40,75,90][i%3])
+        excluded={c['i'] for c in json.load(open(a.exclude))} if a.exclude else set()
+        cases=select(a.folder,excluded,bool(a.exclude))
+        for i,c in enumerate(cases):c.update(seed=(8410001 if a.exclude else 8400001)+i,ability=[40,75,90][i%3])
         pathlib.Path(a.cases).write_text(json.dumps([dict(c,ability=ability) for c in cases for ability in (40,75,90)]));print(len(cases),collections.Counter((c['zone'],c['cover'],c['speed']>=3) for c in cases));return
     lab.lib()
-    if a.mode=='match': jobs=[(match,8600001+i) for i in range(320)]
+    if a.mode=='match': jobs=[(match,a.first+i) for i in range(320)]
     else:
         q=replay.attacks(a.folder,most=18); cases=json.loads(pathlib.Path(a.cases).read_text())
         if a.mode=='shadow':cases=cases[::4]

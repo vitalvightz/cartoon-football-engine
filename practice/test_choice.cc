@@ -407,24 +407,27 @@ static void tackle_outcomes() {
         const float contact=arrival+SWING;
         assert(arrival<1.2f);
         const Way approach(s,bx,by,1);
-        const Self at_contact=Way(s,bx,by,1,contact,contact).state(s,0);
+        const Self at_contact=reachable_pose(s,s,Way(s,bx,by,1,contact,contact).state(s,0,contact),contact);
         for(int h=0;h<2;h++) {
             // The carrier is inside 20m, so the existing extra acceleration is zero.
             Point at{n.x[m.holder]+n.vx[m.holder]*carries(AHEAD[h]),n.y[m.holder]};
             Moment a,b;
             a.imagine(moment(m,n,s.me,AHEAD[h],m.holder,at),defence);
             Places jobs(m,s,team,n,false,{m.place_x,m.place_y},&a.s);
-            Self pose=approach.state(s,h);
+            Self pose=reachable_pose(s,s,approach.state(s,h,AHEAD[h]),AHEAD[h]);
             const bool before=AHEAD[h]<=contact;
             if(!before) {
                 const float remaining=AHEAD[h]-contact;
                 const Point target{LONG-a.s.ball_x+LEFT_BEHIND,WIDE-a.s.ball_y};
-                pose=Way(at_contact,target.x,target.y,1,remaining,remaining).state(at_contact,0);
+                const Self tries=Way(at_contact,target.x,target.y,1,remaining,remaining).state(at_contact,0,remaining);
+                pose=reachable_pose(s,at_contact,reachable_pose(at_contact,at_contact,tries,remaining),AHEAD[h]);
+                assert(soon(at_contact.x,at_contact.y,at_contact.vx,at_contact.vy,pose.x,pose.y,s.legs.top,s.legs.accel)<=remaining+1e-5f);
                 // The old failure position can be beyond the distance of even
                 // a full-speed direct run after reaching the challenge.
                 assert(far(at_contact.x,at_contact.y,pose.x,pose.y)<=s.legs.top*remaining+1e-5f);
                 ++failed_horizons;
             } else ++common_horizons;
+            assert(soon(s.x,s.y,s.vx,s.vy,pose.x,pose.y,s.legs.top,s.legs.accel)<=AHEAD[h]+1e-5f);
             a.move(SIDE+s.me,LONG-pose.x,WIDE-pose.y,-pose.vx,-pose.vy);
             const float harm=a.worth();
             const float debt=.5f*jobs.costs(false,pose.x,pose.y)*(before?1-a.holds[s.me][Moment::HERE]:1);
@@ -457,6 +460,21 @@ static void tackle_outcomes() {
         const float break_even=clamp((stays+beaten+cost+q.effort)/std::max(reward-success_cost+beaten+cost,1e-4f),.1f,.9f);
         assert(std::fabs(m.needs-break_even)<2e-5f);
     }
+    // Moving defender cannot stop instantly at the ball and reverse towards
+    // the nominal loser position. Replay the near-goal geometry of 8600171.
+    Self running{}; running.x=11.642056f; running.y=31.240349f;
+    running.vx=-4.331645f; running.vy=3.087541f; running.legs=ORDINARY;
+    const float contact=.2f, horizon=.9f, remaining=horizon-contact;
+    const Self met=reachable_pose(running,running,Way(running,10.843489f,31.633266f,1,contact,contact).state(running,0,contact),contact);
+    assert(std::hypot(met.vx-running.vx,met.vy-running.vy)<=std::max(running.legs.accel,running.legs.brake)*contact+1e-5f);
+    const Self old=Way(met,12.868279f,32.399132f,1,remaining,remaining).state(met,0,remaining);
+    const Self result=reachable_pose(running,met,reachable_pose(met,met,old,remaining),horizon);
+    assert(soon(running.x,running.y,running.vx,running.vy,result.x,result.y,running.legs.top,running.legs.accel)<=horizon);
+    assert(soon(met.x,met.y,met.vx,met.vy,result.x,result.y,running.legs.top,running.legs.accel)<=remaining);
+    Self sprinting=running; sprinting.x=40; sprinting.y=30; sprinting.vx=8; sprinting.vy=0;
+    Self behind=sprinting; behind.x=35;
+    const Self bounded=reachable_pose(sprinting,sprinting,behind,.2f);
+    assert(soon(sprinting.x,sprinting.y,sprinting.vx,sprinting.vy,bounded.x,bounded.y,sprinting.legs.top,sprinting.legs.accel)<=.2f);
     assert(common_horizons>0 && failed_horizons>0);
     W.duel=old_duel;
 }
