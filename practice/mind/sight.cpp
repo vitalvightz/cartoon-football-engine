@@ -12,10 +12,13 @@ void drift(Seen& w, float t, float q) {
     float c = carries(t), f = 1-c/KEEPS; w.doubt = doubt_after(w, t, q); w.both = (w.both+w.doubt_v*c)*f+.5f*q*c*c; w.doubt_v = w.doubt_v*f*f+.5f*q*KEEPS*(1-f*f);
     w.x += w.vx*c; w.y += w.vy*c; w.vx *= f; w.vy *= f; w.at += t;
 }
-void take_in(Seen& w, float x, float y, float vx, float vy, float misread, float misread_v) {
-    float k = w.doubt/(w.doubt+misread), kv = w.both/(w.doubt+misread), dx = x-w.x, dy = y-w.y;
+void take_place(Seen& w, float x, float y, float variance) {
+    const float k = w.doubt/(w.doubt+variance), kv = w.both/(w.doubt+variance), dx = x-w.x, dy = y-w.y;
     w.x += k*dx; w.y += k*dy; w.vx += kv*dx; w.vy += kv*dy; w.doubt_v -= kv*w.both; w.doubt *= 1-k; w.both *= 1-k;
-    k = w.both/(w.doubt_v+misread_v); kv = w.doubt_v/(w.doubt_v+misread_v); dx = vx-w.vx; dy = vy-w.vy;
+}
+void take_in(Seen& w, float x, float y, float vx, float vy, float misread, float misread_v) {
+    take_place(w, x, y, misread);
+    const float k = w.both/(w.doubt_v+misread_v), kv = w.doubt_v/(w.doubt_v+misread_v), dx = vx-w.vx, dy = vy-w.vy;
     w.x += k*dx; w.y += k*dy; w.vx += kv*dx; w.vy += kv*dy; w.doubt -= k*w.both; w.both *= 1-kv; w.doubt_v *= 1-kv;
 }
 float ball_doubt(const Picture& p, float now) {
