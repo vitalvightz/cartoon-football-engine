@@ -1,0 +1,4 @@
+reach slot 3 event 2.5031 direct 3.1042 need 18.4555 run 15.3617 nominal floor 11.0000
+reach slot 4 event 2.5031 direct 4.2926 need 28.7607 run 15.1420 nominal floor 21.9147
+route 49 screen 0.00000 stop 0.00013 delay 0.00015 arrival 3.4307
+reach worth before 0.006232805 after 0.006232805

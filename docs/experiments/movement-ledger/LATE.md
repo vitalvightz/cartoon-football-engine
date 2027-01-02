@@ -22,3 +22,33 @@ The old team term used the smaller of the candidate and teammate squared distanc
 At 0.083 s the inward move's raw score changed from −0.010616 to −0.013964. Its price rose from 0.001276 to 0.004624 as the extra credit disappeared. Gain and effort stayed at −0.002163 and 0.007177. The other destination (40.75, 47.87) kept its score of −0.010791 and won. [Full paths](late-six.csv) compare both CBs in 58, 68, 156, 225, 1006 and 1008. In 1008 CB2's independent gap was 4.70 m accepted, 19.98 m carrier and 5.97 m late. CB3 still diverged at 20.26 m against 15.88 m accepted. With all defenders autonomous the two gaps improved from 15.11 and 17.36 to 11.25 and 13.09 m, still above 6.23 and 11.73 m accepted.
 
 Across 152 transition shadows mean path gap was 7.26 m accepted, 6.76 carrier and 6.70 late. Over 44 settled shadows the same values were 7.89, 7.73 and 7.37. The 14 full-team replays were mixed. Distance to the ball averaged 5.40, 6.17 and 5.71 m by case. Settled reversal distance increased from 31.46 to 36.36 to 37.58 m. The problem of maintaining discipline when multiple players respond remains open.
+
+## Direct check and practice
+
+The [instrumented recovery check](recovery.txt) reproduced both native 1008 hashes at 0c6666a. For the far full-back place, soon estimated 4.293 s against a 2.503 s event. The keeper's three-step run_on calculation with the observer's own legs predicted 15.14 m of the 28.76 m needed on a direct run. The partner role was 18.46 m away with 15.36 m attainable. Reading Moment::protection left value at 0.006232805. Its HERE stop estimate was 0.00013 and delay 0.00015 for the inward option. It had not mistaken the run for a useful immediate block. The error arose when using later progress as extra formation cover. [New prices](slot-late.csv) reconcile to the actual options. This uses the keeper's recovery principle and the shared event clock. No goalkeeper logic or route values changed.
+
+[Control](short-control.csv) and [late](short-late.csv) each played 500 seeds in two orientations of the free-attacker exercise. At 3 s the closest defender averaged 3.66 → 3.50 m, the next 9.60 → 9.15 m. In 64 FA openings, control, carrier and late recorded 14, 21 and 20 regains or tackles, 44, 35 and 36 shots, and 53, 53 and 52 carrier crossings. The six frozen exercises showed final nearest distance 5.72 → 6.30 m, unchanged from carrier. The [36 small games](coaching.csv) retain runner and pressure-exchange concerns.
+
+On the 18 additional professional passages previously used for review, independent path error went from 7.65 to 7.52 m but reversal rose from 28.61 to 29.24 m. For the whole unit, path error fell from 8.01 to 7.53 m and reversal from 29.36 to 24.55 m. In outer-quarter observations, team path gap worsened on the original panel (10.65 → 12.17 m) and improved on the additional one (10.29 → 9.77 m). These are reused controls. Case 1008 gives direct causal evidence for one decision and does not establish a general cure for wide defending.
+
+## 105 fresh pairs
+
+[Matched starts](paired-cover.csv) used 9734101–9734205, two minutes each, both sides playing the same build. Only the accepted benchmark and the frozen late candidate played. These comparisons evaluate the whole refactor. They cannot isolate its latest change from the preceding carrier build. Intervals resample paired seeds.
+
+| Measure | Accepted | Late | Change with 95% interval |
+|---|---:|---:|---:|
+| Longitudinal m per CB per live minute | 138.26 | 123.73 | −14.53 [−19.61, −9.64] |
+| Reversal m per CB per live minute | 29.52 | 29.98 | +0.46 [−2.60, 3.61] |
+| Separation between CBs, m | 11.85 | 11.02 | −0.83 [−1.21, −0.45] |
+| Gap from nearest outfielder to two deepest threats, m | 4.01 | 3.81 | −0.21 [−0.30, −0.12] |
+| CBs goal side after three uninterrupted seconds, % | 83.58 | 90.28 | +6.70 [2.57, 11.03] |
+
+[All 58 flags](line-summary-cover.csv) reproduced. Raw 32 → 26, body beyond 24 → 23, body plus control or touch 14 → 13, confirmed followed by shot 5 → 5 and by goal 1 → 3. The confirmed difference interval is −11 to +9. No clear line-break advantage or recurring breakdown is established. Team tackles fell 83 → 57 and beaten events 112 → 79. Those counts alone cannot decide whether a CB made a better judgement.
+
+### Separate pressure check
+
+[Reception timing](receipt-comparison.csv) counted inferred outfield receipts with the preceding second live, excluding repeat touches by the same receiver. The high-third nearest gap was already 8.62 → 8.97 m one second before the touch and 7.86 → 8.26 m at the touch. The first nearest player's progress toward the initial receiver position was 0.98 → 1.05 m. All three difference intervals include zero. Within 3 m on receipt fell from 20.6% to 17.0%. Of 1180 candidate receipts, the nearest outfielder at the touch occupied slot 8–10 on 998, and CB slots 2–3 on just seven. Benchmark counts were 828 and 12 of 1024. More receipts took place with the attacking side also in possession one second earlier (806 → 967). These observations support investigating earlier team positioning and the mix of possessions before changing press timing. They do not implicate CB pursuit or establish that the cover change caused a weaker press. No pressing code was changed.
+
+### Reproduction
+
+Apply the existing replay instructions from README.md with the frozen checkout and label late. Use slot.py, slot_summary.py and recovery.inc for the opening audit. Check native digests before drawing conclusions. Run short_cover.py per checkout, then fresh.py cover-NAME.csv held-cover-NAME.csv --cover from this directory with each selected checkout on PYTHONPATH and new output paths. NAME is control or late. Run paired.py on the cover files. Replay using verify_line.py for each, then line_summary.py on the resulting line-cover files. Run fresh_summary.py on held-cover files and receipt_summary.py on receipts files. All comparisons take the control first. The 105 pairs are the only new match set. Keep the accepted branch unchanged pending independent review.
