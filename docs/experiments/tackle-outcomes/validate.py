@@ -51,7 +51,7 @@ def events(F,T,E,seconds):
     count['frames']=len(F)
     return dict(count)
 
-def live_run(c,q,keeps=False):
+def live_run(c,q,keeps=False,seconds=8):
     us,them,b,has,hit,_=q; cut=c['cut']; k=c['who']
     v=np.concatenate([(us[cut+1]-us[cut-1])*2.5 if cut else q[5],(them[cut+1]-them[max(cut-1,0)])*5/(1+(cut>0))])
     men=np.concatenate([us[cut],them[cut]])
@@ -61,7 +61,7 @@ def live_run(c,q,keeps=False):
     opp=lab.side(level=75,formation='4-3-3')
     r=lab.Run(a,opp,c['seed'],lab.start(men[:,:2].clip([0,0],[105,68]).tolist(),b[cut,:2],holder),keeps=keeps)
     replay.lib().pitch_moving(r.w,np.ascontiguousarray(men[:,2:],np.float64).ctypes.data)
-    return r.go(8),observer
+    return r.go(seconds),observer
 
 def live_job(c,q):
     r,k=live_run(c,q); f,t,e,_=r.told()
@@ -96,7 +96,7 @@ def main():
     if a.mode=='select':
         cases=select(a.folder)
         for i,c in enumerate(cases):c.update(seed=8400001+i,ability=[40,75,90][i%3])
-        pathlib.Path(a.cases).write_text(json.dumps(cases));print(len(cases),collections.Counter((c['zone'],c['cover'],c['speed']>=3) for c in cases));return
+        pathlib.Path(a.cases).write_text(json.dumps([dict(c,ability=ability) for c in cases for ability in (40,75,90)]));print(len(cases),collections.Counter((c['zone'],c['cover'],c['speed']>=3) for c in cases));return
     lab.lib()
     if a.mode=='match': jobs=[(match,8600001+i) for i in range(320)]
     else:
