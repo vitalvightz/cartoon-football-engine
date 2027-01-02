@@ -7,7 +7,7 @@
 3. Before proposing any new mechanism, trace the relevant existing code, brain/body map, prior experiments and tests. Report what already exists, what's missing and why earlier approaches do not solve it. Do not repeat completed investigations without new evidence.
 4. If testing, read the binding [testing standard](docs/TESTING_STANDARD.md#three-kinds-of-test) through **Maintain this documentation**; the legacy anchor directory below that is for lookup only. For foundational positional work, read the [positional standard](docs/POSITIONAL_INTELLIGENCE_STANDARD.md) and only the current position checklist and relevant evidence. Physics work must additionally follow the [physical development guide](docs/agent-guides/PHYSICS.md).
 
-**For simulation batches:** use the existing [parallel testing tools](README.md#fast-testing--use-the-existing-tools): `practice.lab.many()` for 2D intelligence, `tools/viz/lab.py sweep` or native checks for detailed physics. No duplicate runner, serial loops for independent runs, competing pools or routine worker/timing reports. Investigate unusual slowness; keep interleaved CPU comparisons serial and isolated.
+**For simulation batches:** use the existing [parallel testing tools](README.md#fast-testing--use-the-existing-tools): `practice.lab.many()` for 2D intelligence, `tools/viz/lab.py sweep` or native checks for detailed physics. Follow the [scenario diversity rule](docs/TESTING_STANDARD.md#scenario-diversity-test-football-not-seed-counts): vary the football before repeating seeds. No duplicate runner, serial loops for independent runs, competing pools or routine worker/timing reports. Investigate unusual slowness; keep interleaved CPU comparisons serial and isolated.
 
 ## Goal and scope
 
