@@ -728,7 +728,40 @@ static void shared_pass_clock() {
     }
     std::cout<<"Named pass clock: one preparation; unchanged aims, separate receiver arrivals and relative interception times\n";
 }
+// A missed collection is new evidence, not a restriction on physical ability.
+static void collection_expectations(){
+ Mind m; begin(m,19); m.holder=NOBODY; m.sees.ball_x=50;m.sees.ball_y=34;m.sees.ball_z=.11f;
+ Self s{};s.me=3;s.x=38;s.y=34;s.legs=ORDINARY;s.rated.anticipation=.75;
+ Now n{};n.x[3]=38;n.y[3]=34;n.x[2]=44;n.y[2]=34;n.x[12]=65;n.y[12]=34;
+ for(int i:{2,3,12})m.sees.playing[i]=true;
+ auto sample=[&](float now,bool newball,bool see_ball,bool see_mate){if(see_ball)m.sees.ball_seen=now;if(see_mate)m.sees.clear[2]=now;race(m,s,n,now,newball);};
+ sample(1,true,true,true);const float initial=n.first_mates,self=n.first_me,due=m.collecting[2].due;assert(initial<self);
+ sample(due+.5f,false,false,false);assert(n.first_mates==initial);
+ sample(due+2,false,true,false);assert(m.collecting[2].delay>0 && n.first_mates>initial && n.first_me==self);
+ float before=m.collecting[2].delay;
+ n.x[2]=48;n.vx[2]=5;sample(due+2.2f,false,true,true);assert(m.collecting[2].delay<before);
+ m.sees.calls=2;sample(due+2.4f,false,true,false);assert(m.collecting[2].delay==0);
+ sample(due+2.6f,true,true,true);assert(m.collecting[2].delay==0);
+
+ // A moving-ball expectation is not an old intercept with a later timestamp.
+ begin(m,19);m.holder=NOBODY;m.sees.ball_x=50;m.sees.ball_y=34;m.sees.ball_z=.11f;
+ m.sees.ball_vx=4;n=Now{};n.x[3]=38;n.y[3]=34;n.x[2]=53;n.y[2]=39;n.x[12]=80;n.y[12]=34;
+ for(int i:{2,3,12})m.sees.playing[i]=true;
+ sample(10,true,true,true);
+ const float moving_due=m.collecting[2].due;
+ // The player didn't touch the ball when expected. A fresh observation
+ // of its continued travel changes both the expected meeting time and spot.
+ m.sees.ball_x=53;
+ Mind physical=m;
+ for(auto& p:physical.collecting)p={};
+ Now raw=n;race(physical,s,raw,moving_due+2,false);
+ sample(moving_due+2,false,true,false);
+ assert(n.t_me==raw.t_me);
+ assert(n.t_mates>raw.t_mates && n.his.x!=raw.his.x);
+}
+
 int main() {
+    collection_expectations();
     shared_pass_clock();
     shared_recovery_value();
     attacking_arrival_forecast();

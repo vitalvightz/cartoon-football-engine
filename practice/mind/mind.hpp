@@ -73,6 +73,9 @@ struct Mind {
     int side_on_ball;                                   // 1 ours, -1 theirs, 0 nobody's: his belief. last: who had it before now
     float beyond[SIDE];                                 // the chance that each of his side was past the offside line when a mate last played it, as he saw it
     Option first; float first_at, first_doubt, first_doubted_at;                       // what he means to do with a ball on its way to him the moment it reaches him, and since when. Kind::go: bring it under control and then see
+    // Previous collection belief, separately from physical reach and ball_met.
+    struct Collection { float due, remaining, seen, ball_seen, delay; };
+    Collection collecting[ALL]{}; int collector_call = NOBODY;
     int holder, last; uint32_t choices, seed; bool started, had_it;
     struct Why { Option stay; int drew; float followed, alone, mates; } why;    // to explain him: standing still instead; the opponent he
                                                         // counts on, its worth if that man follows or doesn't, and how much of it is for team-mates
