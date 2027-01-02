@@ -569,8 +569,15 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
             after_pass.emplace(m, s, team, n, false, home, &successor->s);
     }
     struct Outcome { float gain, held[2], possession, next_hold; };
+    auto price_of = [&](float open) { return W.leaving*ORDINARY_ATTACK*strict*open; };
+    auto movement = [&](Kind kind, float x, float y, float pace, const Way& way, float gain, float price) {
+        const float d = far(s.x, s.y, way.x[1], way.y[1]);
+        float v = std::min(s.legs.top*pace, std::sqrt(s.legs.accel*way.d)), dvx = way.ux*v-s.vx, dvy = way.uy*v-s.vy;       // what has to change about how he is moving
+        Option q{kind, NOBODY, x, y, pace, 0, gain, price, W.running*tired*(d+W.turning*(dvx*dvx+dvy*dvy+(way.v[1] > 0 ? 0 : v*v)))};       // a metre costs a body much the same at any pace, starting and turning as much as many more (Osgnach et al. 2010, 10.1249/MSS.0b013e3181ae5cfd). A man who pulls up has to get going again: with no hurry he glides there
+        q.worth = q.gain-q.price-q.effort; return q;
+    };
     auto weigh = [&](Kind kind, float x, float y, float pace, const Way& way, const Outcome& outcome) {
-        float open = 0, d = far(s.x, s.y, way.x[1], way.y[1]);        // what counts is where he gets to in that time, and the running he does in it
+        float open = 0;        // what counts is where he gets to in that time
         for (int h = 0; h < 2; h++) {
             const float p = outcome.possession;
             if (!coverage[h]) {
@@ -588,9 +595,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
                 loss += future_weight*((1-p-outcome.next_hold)*debt(*after_pass, successor->s)-loss);
             open += .5f*(loss + (p > 0 ? p*costs(way.x[h], way.y[h]) : 0));
         }
-        float v = std::min(s.legs.top*pace, std::sqrt(s.legs.accel*way.d)), dvx = way.ux*v-s.vx, dvy = way.uy*v-s.vy;       // what has to change about how he is moving
-        Option q{kind, NOBODY, x, y, pace, 0, outcome.gain, W.leaving*ORDINARY_ATTACK*strict*open, W.running*tired*(d+W.turning*(dvx*dvx+dvy*dvy+(way.v[1] > 0 ? 0 : v*v)))};       // a metre costs a body much the same at any pace, starting and turning as much as many more (Osgnach et al. 2010, 10.1249/MSS.0b013e3181ae5cfd). A man who pulls up has to get going again: with no hurry he glides there
-        q.worth = q.gain-q.price-q.effort; return q;
+        return movement(kind, x, y, pace, way, outcome.gain, price_of(open));
     };
     auto go = [&](float x, float y, float pace) {
         x = clamp(x, 1, 104); y = clamp(y, 1, 67);
@@ -648,18 +653,25 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
                 float win = W.duel*steals(s.x, s.y, bx, by, hx, hy, mine), other = 0;       // and is a mate on him already?
                 for (int i = 1; i < SIDE; i++) if (i != s.me && m.sees.playing[i]) other = std::max(other, steals(n.x[i], n.y[i], bx, by, hx, hy, soon(n.x[i], n.y[i], n.vx[i], n.vy[i], bx, by, ORDINARY.top, ORDINARY.accel)));
                 win *= 1-W.duel*other;
-                float won = 0, beaten = 0;          // looked at as far ahead as everything else he could do: what a miss costs mostly shows later
+                float won = 0, beaten = 0, failed_open = 0; // one failed picture for both immediate danger and the positional debt
                 for (int h = 0; h < 2; h++) {
                     Moment a = im.at[1][h], b; a.move(SIDE+s.me, a.s.ball_x-LEFT_BEHIND, a.s.ball_y, 0, 0); b.imagine(moment(m, n, s.me, AHEAD[h], s.me, {bx, by}), im.taste[0]);
                     beaten += .5f*a.worth(); won += .5f*b.worth();
+                    const float x = LONG-a.s.x[SIDE+s.me], y = WIDE-a.s.y[SIDE+s.me];
+                    failed_open += .5f*(coverage[h] ? coverage[h]->costs(!s.me, x, y) : costs(x, y));
                 }
                 if (m.doing.kind == Kind::win) current = k;
-                // In neither outcome is he still screening the carrier.
-                const Outcome duel{win*won*im.taste[1].loss-(1-win)*beaten, {0, 0}};
-                Option get = weigh(Kind::win, bx, by, 1, Way(s, bx, by, 1), duel); get.pace = win; add(get, meet);
-                float gains = won*im.taste[1].loss+beaten, stays = -1; for (int i = 0; i < k-1; i++) stays = std::max(stays, o[i].worth);
-                const float costs = o[k-1].price+o[k-1].effort;       // what going in costs him either way: staying is weighed with its own
-                m.needs = clamp((stays+beaten+costs)/std::max(gains, 1e-4f), .1f, .9f);
+                // A winner has the ball and pays no defensive positional cost.
+                // Only a miss leaves the failed picture's positional debt.
+                const float failed_price = price_of(failed_open), reward = won*im.taste[1].loss;
+                Option get = movement(Kind::win, bx, by, 1, Way(s, bx, by, 1),
+                    win*reward-(1-win)*beaten, (1-win)*failed_price);
+                get.pace = win; add(get, meet);
+                float stays = -1; for (int i = 0; i < k-1; i++) stays = std::max(stays, o[i].worth);
+                // Solve the same expected value for the break-even chance.
+                // Use the conditional (unweighted) failed debt, not get.price.
+                const float failure = beaten+failed_price;
+                m.needs = clamp((stays+failure+get.effort)/std::max(reward+failure, 1e-4f), .1f, .9f);
             }
         }
     }

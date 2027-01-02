@@ -375,7 +375,73 @@ static void movement_consequences() {
     assert(alone.left_open(32,55)<alone.left_open(32,60));
 }
 
+// The actual off-ball chooser must use one conditional tackle outcome, not
+// the successful approach for positional debt and the failed approach for danger.
+static void tackle_outcomes() {
+    const float old_duel=W.duel;
+    for(bool cover:{false,true}) for(float duel:{0.f,old_duel}) {
+        Mind m; begin(m,31); m.holder=SIDE+9; m.side_on_ball=-1;
+        m.sees.ball_x=17.7f; m.sees.ball_y=34;
+        Self s{}; s.me=2; s.x=16.5f; s.y=34; s.legs=ORDINARY; s.knows=1;
+        s.rated={.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f};
+        TeamPlan team{}; team.plan={.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f};
+        Now n{};
+        for(int i=0;i<ALL;i++) {
+            m.sees.playing[i]=true; n.doubt[i]=.3f;
+            n.x[i]=i<SIDE?25+3*(i%SIDE):42+2*(i%SIDE); n.y[i]=10+5*(i%SIDE);
+        }
+        n.x[0]=4; n.y[0]=34; n.x[SIDE]=100; n.y[SIDE]=34;
+        n.x[s.me]=s.x; n.y[s.me]=s.y;
+        n.x[m.holder]=18.6f; n.y[m.holder]=34; n.vx[m.holder]=-3;
+        n.x[3]=cover?18:40; n.y[3]=cover?32:50;
+        for(int i=1;i<SIDE;i++) {team.without.dx[i]=float((i-1)/4)*12; team.without.dy[i]=float((i-1)%4)*11;}
+        m.place_x=14; m.place_y=34;
+        float failed=0, beaten=0, won=0, ordinary=0;
+        Taste attack{}, defence{};
+        attack.waits=defence.waits=.1f*team.plan.tempo;
+        attack.loss=1.7f-1.4f*team.plan.risk;
+        defence.loss=.4f+1.2f*team.plan.press;
+        const Way approach(s,m.sees.ball_x,m.sees.ball_y,1);
+        for(int h=0;h<2;h++) {
+            // The carrier is inside 20m, so the existing extra acceleration is zero.
+            Point at{n.x[m.holder]+n.vx[m.holder]*carries(AHEAD[h]),n.y[m.holder]};
+            Moment a,b;
+            a.imagine(moment(m,n,s.me,AHEAD[h],m.holder,at),defence);
+            Places jobs(m,s,team,n,false,{m.place_x,m.place_y},&a.s);
+            ordinary+=.5f*jobs.costs(false,approach.x[h],approach.y[h]);
+            a.move(SIDE+s.me,a.s.ball_x-LEFT_BEHIND,a.s.ball_y,0,0);
+            failed+=.5f*jobs.costs(false,LONG-a.s.x[SIDE+s.me],WIDE-a.s.y[SIDE+s.me]);
+            beaten+=.5f*a.worth();
+            b.imagine(moment(m,n,s.me,AHEAD[h],s.me,{m.sees.ball_x,m.sees.ball_y}),attack);
+            won+=.5f*b.worth();
+        }
+        const float scale=W.leaving*ORDINARY_ATTACK*team.plan.strict*(.5f+s.rated.teamwork);
+        float cost=scale*failed;
+        W.duel=duel;
+        Notes notes{}; Shout shout{}; without_it(m,s,team,n,1,shout,&notes,false);
+        int tackle=-1; float stays=-1;
+        for(int i=0;i<notes.n;i++) {
+            if(notes.options[i].kind==Kind::win) tackle=i;
+            else stays=std::max(stays,notes.options[i].worth);
+        }
+        assert(tackle>=0);
+        const auto q=notes.options[tackle];
+        const float p=q.pace, gain=won*defence.loss;
+        std::cout<<"Tackle cover="<<cover<<" p="<<p<<" approach price="<<scale*ordinary
+                 <<" failed price="<<cost<<" actual price="<<q.price
+                 <<" needs="<<m.needs<<std::endl;
+        assert(std::fabs(cost-scale*ordinary)>1e-5f);
+        assert(std::fabs(q.gain-(p*gain-(1-p)*beaten))<2e-6f);
+        assert(std::fabs(q.price-(1-p)*cost)<2e-6f);
+        assert(std::fabs(q.worth-(p*gain-(1-p)*(beaten+cost)-q.effort))<2e-6f);
+        const float break_even=clamp((stays+beaten+cost+q.effort)/std::max(gain+beaten+cost,1e-4f),.1f,.9f);
+        assert(std::fabs(m.needs-break_even)<2e-5f);
+    }
+    W.duel=old_duel;
+}
+
 int main() {
+    tackle_outcomes();
     movement_consequences();
     keeper_recovery_forecast();
     keeper_loss_judgement();
