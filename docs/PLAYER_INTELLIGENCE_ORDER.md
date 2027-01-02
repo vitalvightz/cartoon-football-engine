@@ -1,10 +1,10 @@
 # In what order do we build the brain?
 
-**User-approved nine-step order (28 December 2026).** The [master roadmap](MASTER_ROADMAP.md#current-development-state) is the source of live status and approvals. The [brain map](PLAYER_INTELLIGENCE_MAP.md) defines the pieces. This document owns the order and dependencies, not detailed experiment reports. The full [intelligence history](history/intelligence/README.md) preserves every prior investigation and rejected hypothesis.
+**User-approved nine-step order (28 December 2026).** The [master roadmap](MASTER_ROADMAP.md#current-development-state) is the source of live status and approvals. The [brain map](PLAYER_INTELLIGENCE_MAP.md) defines the pieces. This document owns the order and dependencies, not detailed experiment reports. The full [intelligence history](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/intelligence/README.md) preserves every prior investigation and rejected hypothesis.
 
 ## Before choosing the next step
 
-Read the [roadmap's current approvals and blockers](MASTER_ROADMAP.md#current-development-state), the relevant [brain map](PLAYER_INTELLIGENCE_MAP.md) pieces and the [handoff](PLAYER_INTELLIGENCE_HANDOFF.md). The decision architecture, accepted bounded clearance mechanism and deferred rebound refinement, and unfinished Steps 4–6 belong to the roadmap. Find their prior evidence in the links below; do not treat an archived approval or experimental result as permission to resume. Keep reserved datasets locked and detailed physics separate.
+Read the [roadmap's current approvals and blockers](MASTER_ROADMAP.md#current-development-state), the relevant [brain map](PLAYER_INTELLIGENCE_MAP.md) pieces and the [handoff](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/PLAYER_INTELLIGENCE_HANDOFF.md). The decision architecture, accepted bounded clearance mechanism and deferred rebound refinement, and unfinished Steps 4–6 belong to the roadmap. Find their prior evidence in the links below; do not treat an archived approval or experimental result as permission to resume. Keep reserved datasets locked and detailed physics separate.
 
 ## The user's conditions
 
@@ -66,66 +66,20 @@ Whole-team tests keep everyone at 75, so a rating can't hide a fault in the thin
 
 ## Computing budget
 
-The reference is the tenth practice brain (`4859ec6`), not whichever previous branch happens to be faster. The [binding test standard](TESTING_STANDARD.md#regression-and-computing-gates) and [current benchmarks](BENCHMARKS.md#latest-verified-measurements) hold the 110% cumulative gate and latest measured cost (#142: 100.1%). Earlier timing conflicts and explanations are retained in [What it costs so far](history/intelligence/FOUNDATIONS_AND_ORDER.md#what-it-costs-so-far).
+The reference is the tenth practice brain (`4859ec6`), not whichever previous branch happens to be faster. The [binding test standard](TESTING_STANDARD.md#regression-and-computing-gates) and [current benchmarks](BENCHMARKS.md#latest-verified-measurements) hold the 110% cumulative gate and latest measured cost (#142: 100.1%). Earlier timing conflicts and explanations are retained in [What it costs so far](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/intelligence/FOUNDATIONS_AND_ORDER.md#what-it-costs-so-far).
 
 ## Knowing the rules
 
-Distinguish enforcement by the pitch/referee from a player's understanding of its consequences. Integrate rule knowledge in the relevant intelligence piece: offside judgement (Step 4); restart exceptions, keeper handling, free kicks/walls (Step 7); fouls/cards/advantage and time/score (Step 8). Do not copy legacy random calls into the brain. The [original rule-to-piece table and evidence](history/intelligence/RULES_AND_RESEARCH.md#knowing-the-rules) retains the exact plan and measured offside results. Factual physical rules and subjective referee judgement have separate [roadmap gates](MASTER_ROADMAP.md#final-rules-review-and-conditions-to-resume-28-december).
+Distinguish enforcement by the pitch/referee from a player's understanding of its consequences. Integrate rule knowledge in the relevant intelligence piece: offside judgement (Step 4); restart exceptions, keeper handling, free kicks/walls (Step 7); fouls/cards/advantage and time/score (Step 8). Do not copy legacy random calls into the brain. The [original rule-to-piece table and evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/intelligence/RULES_AND_RESEARCH.md#knowing-the-rules) retains the exact plan and measured offside results. Factual physical rules and subjective referee judgement have separate [roadmap gates](MASTER_ROADMAP.md#final-rules-review-and-conditions-to-resume-28-december).
 
 ## Find the previous work
 
-- [Original foundations, rationale, dependencies and historical cost](history/intelligence/FOUNDATIONS_AND_ORDER.md)
-- [Steps 2–4: expectation, choosing, defending, support, marking and back line](history/intelligence/STEPS_2_TO_4.md)
-- [Step 4–5: deep progression, recovery, turnovers, midfield and pressing](history/intelligence/STEP_4_TO_5_TRANSITIONS.md)
-- [Ball contact, first-time play, receiving, scanning, passing and leg judgement](history/intelligence/BALL_AND_MOVEMENT.md)
-- [Steps 5–6: width, counter-attack, line, combinations and consolidation](history/intelligence/STEPS_5_AND_6.md)
-- [Knowing the rules and original scientific basis](history/intelligence/RULES_AND_RESEARCH.md)
-- [Handoff](PLAYER_INTELLIGENCE_HANDOFF.md), [test criteria and latest measurements](BENCHMARKS.md), [research index](RESEARCH_INDEX.md).
+- [Original foundations, rationale, dependencies and historical cost](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/intelligence/FOUNDATIONS_AND_ORDER.md)
+- [Steps 2–4: expectation, choosing, defending, support, marking and back line](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/intelligence/STEPS_2_TO_4.md)
+- [Step 4–5: deep progression, recovery, turnovers, midfield and pressing](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/intelligence/STEP_4_TO_5_TRANSITIONS.md)
+- [Ball contact, first-time play, receiving, scanning, passing and leg judgement](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/intelligence/BALL_AND_MOVEMENT.md)
+- [Steps 5–6: width, counter-attack, line, combinations and consolidation](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/intelligence/STEPS_5_AND_6.md)
+- [Knowing the rules and original scientific basis](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/intelligence/RULES_AND_RESEARCH.md)
+- [Handoff](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/PLAYER_INTELLIGENCE_HANDOFF.md), [test criteria and latest measurements](BENCHMARKS.md), [research index](RESEARCH_INDEX.md).
 
-<details>
-<summary>Previous section links (historical references)</summary>
-
-- <a id="why-what-the-tests-say"></a>[Why: what the tests say](history/intelligence/FOUNDATIONS_AND_ORDER.md#why-what-the-tests-say)
-- <a id="what-is-good-enough-and-what-isnt"></a>[What is good enough, and what isn't](history/intelligence/FOUNDATIONS_AND_ORDER.md#what-is-good-enough-and-what-isnt)
-- <a id="where-building-too-early-means-doing-it-twice"></a>[Where building too early means doing it twice](history/intelligence/FOUNDATIONS_AND_ORDER.md#where-building-too-early-means-doing-it-twice)
-- <a id="where-i-dont-agree-with-the-idea-of-foundations-first"></a>[Where I don't agree with the idea of foundations first](history/intelligence/FOUNDATIONS_AND_ORDER.md#where-i-dont-agree-with-the-idea-of-foundations-first)
-- <a id="what-it-costs-so-far"></a>[What it costs so far](history/intelligence/FOUNDATIONS_AND_ORDER.md#what-it-costs-so-far)
-- <a id="still-open-after-step-1"></a>[Still open after step 1](history/intelligence/FOUNDATIONS_AND_ORDER.md#still-open-after-step-1)
-- <a id="step-2-approved-and-merged-84"></a>[Step 2: approved and merged (#84)](history/intelligence/STEPS_2_TO_4.md#step-2-approved-and-merged-84)
-- <a id="step-3-choosing-for-himself"></a>[Step 3: choosing for himself](history/intelligence/STEPS_2_TO_4.md#step-3-choosing-for-himself)
-- <a id="step-4-defending-in-twos-to-fours"></a>[Step 4: defending in twos to fours](history/intelligence/STEPS_2_TO_4.md#step-4-defending-in-twos-to-fours)
-- <a id="step-4-continued-short-options-for-the-man-on-the-ball-35"></a>[Step 4, continued: short options for the man on the ball (3.5)](history/intelligence/STEPS_2_TO_4.md#step-4-continued-short-options-for-the-man-on-the-ball-35)
-- <a id="step-4-continued-marking-32"></a>[Step 4, continued: marking (3.2)](history/intelligence/STEPS_2_TO_4.md#step-4-continued-marking-32)
-- <a id="step-4-continued-the-back-line-and-staying-back-34-37"></a>[Step 4, continued: the back line and staying back (3.4, 3.7)](history/intelligence/STEPS_2_TO_4.md#step-4-continued-the-back-line-and-staying-back-34-37)
-- <a id="going-forward-after-winning-it-deep-82-a-narrow-piece-of-23"></a>[Going forward after winning it deep (8.2, a narrow piece of 2.3)](history/intelligence/STEP_4_TO_5_TRANSITIONS.md#going-forward-after-winning-it-deep-82-a-narrow-piece-of-23)
-- <a id="what-remains-of-step-4"></a>[What remains of step 4](history/intelligence/STEP_4_TO_5_TRANSITIONS.md#what-remains-of-step-4)
-- <a id="how-the-nearest-man-gets-on-the-wrong-side-looked-for-not-found"></a>[How the nearest man gets on the wrong side: looked for, not found](history/intelligence/STEP_4_TO_5_TRANSITIONS.md#how-the-nearest-man-gets-on-the-wrong-side-looked-for-not-found)
-- <a id="teamwork-what-it-was-and-what-it-is-now"></a>[Teamwork: what it was, and what it is now](history/intelligence/STEP_4_TO_5_TRANSITIONS.md#teamwork-what-it-was-and-what-it-is-now)
-- <a id="getting-back-together-after-losing-it-step-5-first-task-27-with-22"></a>[Getting back together after losing it (step 5, first task: 2.7 with 2.2)](history/intelligence/STEP_4_TO_5_TRANSITIONS.md#getting-back-together-after-losing-it-step-5-first-task-27-with-22)
-- <a id="the-first-seconds-after-the-ball-changes-sides-step-5-second-task-27-and-28"></a>[The first seconds after the ball changes sides (step 5, second task: 2.7 and 2.8)](history/intelligence/STEP_4_TO_5_TRANSITIONS.md#the-first-seconds-after-the-ball-changes-sides-step-5-second-task-27-and-28)
-- <a id="moving-the-ball-up-through-midfield-step-5-third-task-24"></a>[Moving the ball up through midfield (step 5, third task: 2.4)](history/intelligence/STEP_4_TO_5_TRANSITIONS.md#moving-the-ball-up-through-midfield-step-5-third-task-24)
-- <a id="why-he-goes-forward-too-much-in-midfield-step-5-23-25"></a>[Why he goes forward too much in midfield (step 5: 2.3, 2.5)](history/intelligence/STEP_4_TO_5_TRANSITIONS.md#why-he-goes-forward-too-much-in-midfield-step-5-23-25)
-- <a id="winning-it-back-high-up-step-5-27"></a>[Winning it back high up (step 5: 2.7)](history/intelligence/STEP_4_TO_5_TRANSITIONS.md#winning-it-back-high-up-step-5-27)
-- <a id="why-a-cut-out-ball-is-under-control-at-once-the-practice-pitch-not-the-brain"></a>[Why a cut-out ball is under control at once (the practice pitch, not the brain)](history/intelligence/BALL_AND_MOVEMENT.md#why-a-cut-out-ball-is-under-control-at-once-the-practice-pitch-not-the-brain)
-- <a id="playing-a-ball-first-time-82"></a>[Playing a ball first time (8.2)](history/intelligence/BALL_AND_MOVEMENT.md#playing-a-ball-first-time-82)
-- <a id="a-body-in-the-balls-way-81-82"></a>[A body in the ball's way (8.1, 8.2)](history/intelligence/BALL_AND_MOVEMENT.md#a-body-in-the-balls-way-81-82)
-- <a id="why-opponents-beat-his-mate-to-the-ball-6-83"></a>[Why opponents beat his mate to the ball (6, 8.3)](history/intelligence/BALL_AND_MOVEMENT.md#why-opponents-beat-his-mate-to-the-ball-6-83)
-- <a id="why-opponents-win-so-many-balls-they-can-reach-73-81-first-touch"></a>[Why opponents win so many balls they can reach (7.3, 8.1, first touch)](history/intelligence/BALL_AND_MOVEMENT.md#why-opponents-win-so-many-balls-they-can-reach-73-81-first-touch)
-- <a id="the-first-touch-and-its-risk-under-pressure-82"></a>[The first touch, and its risk under pressure (8.2)](history/intelligence/BALL_AND_MOVEMENT.md#the-first-touch-and-its-risk-under-pressure-82)
-- <a id="arriving-with-the-ball-84-with-31"></a>[Arriving with the ball (8.4 with 3.1)](history/intelligence/BALL_AND_MOVEMENT.md#arriving-with-the-ball-84-with-31)
-- <a id="looking-round-before-the-pass-6"></a>[Looking round before the pass (6)](history/intelligence/BALL_AND_MOVEMENT.md#looking-round-before-the-pass-6)
-- <a id="risky-passes-81-6"></a>[Risky passes (8.1, 6)](history/intelligence/BALL_AND_MOVEMENT.md#risky-passes-81-6)
-- <a id="safe-passes-6-81"></a>[Safe passes (6, 8.1)](history/intelligence/BALL_AND_MOVEMENT.md#safe-passes-6-81)
-- <a id="attacks-through-midfield-23-24-31-84"></a>[Attacks through midfield (2.3, 2.4; 3.1, 8.4)](history/intelligence/BALL_AND_MOVEMENT.md#attacks-through-midfield-23-24-31-84)
-- <a id="why-a-runner-gets-past-our-defenders-31-72-84"></a>[Why a runner gets past our defenders (3.1, 7.2, 8.4)](history/intelligence/BALL_AND_MOVEMENT.md#why-a-runner-gets-past-our-defenders-31-72-84)
-- <a id="what-he-believes-about-his-own-legs-72-83-84"></a>[What he believes about his own legs (7.2, 8.3, 8.4)](history/intelligence/BALL_AND_MOVEMENT.md#what-he-believes-about-his-own-legs-72-83-84)
-- <a id="attacking-width-and-spatial-intelligence-step-5-21-24-83"></a>[Attacking width and spatial intelligence (step 5: 2.1, 2.4, 8.3)](history/intelligence/STEPS_5_AND_6.md#attacking-width-and-spatial-intelligence-step-5-21-24-83)
-- <a id="attacking-transitions-step-5-28"></a>[Attacking transitions (step 5: 2.8)](history/intelligence/STEPS_5_AND_6.md#attacking-transitions-step-5-28)
-- <a id="defensive-line-height-step-5-26"></a>[Defensive line height (step 5: 2.6)](history/intelligence/STEPS_5_AND_6.md#defensive-line-height-step-5-26)
-- <a id="sharing-responsibility-for-a-runner-step-6-33"></a>[Sharing responsibility for a runner (step 6: 3.3)](history/intelligence/STEPS_5_AND_6.md#sharing-responsibility-for-a-runner-step-6-33)
-- <a id="attacking-combinations-step-6-36"></a>[Attacking combinations (step 6: 3.6)](history/intelligence/STEPS_5_AND_6.md#attacking-combinations-step-6-36)
-- <a id="step-6-consolidation-31-december"></a>[Step 6 consolidation (31 December)](history/intelligence/STEPS_5_AND_6.md#step-6-consolidation-31-december)
-- <a id="research-behind-it"></a>[Research behind it](history/intelligence/RULES_AND_RESEARCH.md#research-behind-it)
-- <a id="how-sure-is-this"></a>[How sure is this](history/intelligence/RULES_AND_RESEARCH.md#how-sure-is-this)
-
-</details>
+[Historical section-link directory](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/PLAYER_INTELLIGENCE_ORDER.md) (exact pre-cleanup snapshot).

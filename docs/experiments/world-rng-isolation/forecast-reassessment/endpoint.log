@@ -1,8 +1,0 @@
-base before last touch 83 holder 42 opponent holder 6 loose 48 progress -4.295939008394877
-base at last touch 83 holder 45 opponent holder 6 loose 45 progress -4.375460942586263
-candidate before last touch 83 holder 31 opponent holder 8 loose 57 progress -5.762756044665973
-candidate at last touch 82 holder 33 opponent holder 8 loose 55 progress -5.937927201390266
-candidate endpoint shift live/(74102, (5, 0), True, False, False, True, False)/75 {'time': 3.4000000953674316, 'side': 0, 'holder': -1, 'progress': 10.84039306640625} {'time': 3.5, 'side': 1, 'holder': 18, 'progress': 11.019927978515625} [[3.4583332538604736, 2, 18, -1]]
-exact endpoint progress 48 mirror-cluster mean -1.5624662588040035 descriptive95 [-2.87517824 -0.27706143]
-exact endpoint last_touch 48 mirror-cluster mean -0.010416666666666666 descriptive95 [-0.03125  0.     ]
-exact endpoint team_holder 48 mirror-cluster mean -0.125 descriptive95 [-0.25  0.  ]

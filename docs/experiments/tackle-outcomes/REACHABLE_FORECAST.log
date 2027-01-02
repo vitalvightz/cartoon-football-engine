@@ -1,6 +1,0 @@
-REACHABLE_FORECAST 30.63333 who 9 horizon 0.90 p 0.028258 mine 0.742958 contact 0.942958 before 1 self 25.797750 31.345528 at_contact 29.422451 31.528862 pose 29.422451 31.528862 direct_arrival 0.742958 after_arrival 0.000000
-REACHABLE_FORECAST 30.63333 who 9 horizon 1.60 p 0.028258 mine 0.742958 contact 0.942958 before 0 self 25.797750 31.345528 at_contact 29.422451 31.528862 pose 30.421371 32.343662 direct_arrival 0.920683 after_arrival 0.523968
-REACHABLE_FORECAST 31.03333 who 9 horizon 0.90 p 0.027848 mine 0.738175 contact 0.938175 before 1 self 27.023039 31.930721 at_contact 29.604628 31.944809 pose 29.604628 31.944809 direct_arrival 0.738175 after_arrival 0.000000
-REACHABLE_FORECAST 31.03333 who 9 horizon 1.60 p 0.027848 mine 0.738175 contact 0.938175 before 0 self 27.023039 31.930721 at_contact 29.604628 31.944809 pose 30.818535 32.430740 direct_arrival 0.910541 after_arrival 0.530086
-REACHABLE_FORECAST 59.49166 who 2 horizon 0.90 p 0.289647 mine 0.000000 contact 0.200000 before 0 self 11.642056 31.240349 at_contact 10.843489 31.633266 pose 10.869544 31.706736 direct_arrival 0.000000 after_arrival 0.672720
-REACHABLE_FORECAST 59.49166 who 2 horizon 1.60 p 0.289647 mine 0.000000 contact 0.200000 before 0 self 11.642056 31.240349 at_contact 10.843489 31.633266 pose 11.153038 33.555634 direct_arrival 0.954426 after_arrival 0.952934

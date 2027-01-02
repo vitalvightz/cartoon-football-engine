@@ -29,49 +29,13 @@ The gated 5 m split, sandbox braking and turning round remain open. The detailed
 
 ## Find the experiment
 
-- [Initial controlled comparison, research limits, regression/visual checks and expanded native sweep](history/locomotion/INITIAL_SWEEP.md)
-- [Propulsive landing, traction, braking and energy follow-ups](history/locomotion/TRACTION_AND_BRAKING.md)
-- [Acceleration transitions, braking contact and first-step/video checks](history/locomotion/ACCELERATION_TRANSITIONS.md)
-- [Pressure/swing and independent coordination; withdrawal of landing force cap](history/locomotion/COORDINATION_AND_FORCE_CAP.md)
-- [Standing starts, braking foot, 505, heel recovery, turns and jockeying](history/locomotion/START_BRAKE_AND_TURN.md)
-- [Falls, failing tests, gait spread and final measured checkpoint](history/locomotion/FALLS_REGRESSIONS_AND_FINAL_STATUS.md)
+- [Initial controlled comparison, research limits, regression/visual checks and expanded native sweep](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/locomotion/INITIAL_SWEEP.md)
+- [Propulsive landing, traction, braking and energy follow-ups](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/locomotion/TRACTION_AND_BRAKING.md)
+- [Acceleration transitions, braking contact and first-step/video checks](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/locomotion/ACCELERATION_TRANSITIONS.md)
+- [Pressure/swing and independent coordination; withdrawal of landing force cap](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/locomotion/COORDINATION_AND_FORCE_CAP.md)
+- [Standing starts, braking foot, 505, heel recovery, turns and jockeying](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/locomotion/START_BRAKE_AND_TURN.md)
+- [Falls, failing tests, gait spread and final measured checkpoint](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/locomotion/FALLS_REGRESSIONS_AND_FINAL_STATUS.md)
 
-All original scene configurations, samples, limits, results, failed approaches and caveats remain in the [locomotion archive](history/locomotion/README.md). Only run the relevant existing benchmark after approval.
+All original scene configurations, samples, limits, results, failed approaches and caveats remain in the [locomotion archive](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/locomotion/README.md). Only run the relevant existing benchmark after approval.
 
-<details>
-<summary>Previous section links (historical references)</summary>
-
-- <a id="controlled-comparison"></a>[Controlled comparison](history/locomotion/INITIAL_SWEEP.md#controlled-comparison)
-- <a id="findings-and-repair"></a>[Findings and repair](history/locomotion/INITIAL_SWEEP.md#findings-and-repair)
-- <a id="research-checks-and-limits"></a>[Research checks and limits](history/locomotion/INITIAL_SWEEP.md#research-checks-and-limits)
-- <a id="regression-and-visual-checks"></a>[Regression and visual checks](history/locomotion/INITIAL_SWEEP.md#regression-and-visual-checks)
-- <a id="expanded-native-combination-sweep"></a>[Expanded native combination sweep](history/locomotion/INITIAL_SWEEP.md#expanded-native-combination-sweep)
-- <a id="follow-up-from-2f3975f"></a>[Follow-up from `2f3975f`](history/locomotion/TRACTION_AND_BRAKING.md#follow-up-from-2f3975f)
-- <a id="propulsive-landing-force"></a>[Propulsive landing force](history/locomotion/TRACTION_AND_BRAKING.md#propulsive-landing-force)
-- <a id="traction-and-braking"></a>[Traction and braking](history/locomotion/TRACTION_AND_BRAKING.md#traction-and-braking)
-- <a id="sprint-targets"></a>[Sprint targets](history/locomotion/TRACTION_AND_BRAKING.md#sprint-targets)
-- <a id="accepted-revision-validation"></a>[Accepted revision validation](history/locomotion/TRACTION_AND_BRAKING.md#accepted-revision-validation)
-- <a id="traction-braking-and-energy-follow-up-from-57c8b20"></a>[Traction, braking and energy follow-up from `57c8b20`](history/locomotion/TRACTION_AND_BRAKING.md#traction-braking-and-energy-follow-up-from-57c8b20)
-- <a id="slip-and-braking"></a>[Slip and braking](history/locomotion/TRACTION_AND_BRAKING.md#slip-and-braking)
-- <a id="sprint-starts-and-support"></a>[Sprint starts and support](history/locomotion/TRACTION_AND_BRAKING.md#sprint-starts-and-support)
-- <a id="final-matrix-and-remaining-limits"></a>[Final matrix and remaining limits](history/locomotion/TRACTION_AND_BRAKING.md#final-matrix-and-remaining-limits)
-- <a id="acceleration-transitions-and-braking-contact-from-1ca2b5c"></a>[Acceleration transitions and braking contact from `1ca2b5c`](history/locomotion/ACCELERATION_TRANSITIONS.md#acceleration-transitions-and-braking-contact-from-1ca2b5c)
-- <a id="integration-of-the-braking-and-turning-audit"></a>[Integration of the braking and turning audit](history/locomotion/ACCELERATION_TRANSITIONS.md#integration-of-the-braking-and-turning-audit)
-- <a id="first-step-force-and-flight-trace"></a>[First-step force and flight trace](history/locomotion/ACCELERATION_TRANSITIONS.md#first-step-force-and-flight-trace)
-- <a id="visual-check-against-the-supplied-acceleration-references"></a>[Visual check against the supplied acceleration references](history/locomotion/ACCELERATION_TRANSITIONS.md#visual-check-against-the-supplied-acceleration-references)
-- <a id="coupled-pressure-and-swing-experiments"></a>[Coupled pressure and swing experiments](history/locomotion/COORDINATION_AND_FORCE_CAP.md#coupled-pressure-and-swing-experiments)
-- <a id="independent-coordination-audit-after-cdd86f3"></a>[Independent coordination audit after `cdd86f3`](history/locomotion/COORDINATION_AND_FORCE_CAP.md#independent-coordination-audit-after-cdd86f3)
-- <a id="withdrawal-of-the-landing-force-cap"></a>[Withdrawal of the landing force cap](history/locomotion/COORDINATION_AND_FORCE_CAP.md#withdrawal-of-the-landing-force-cap)
-- <a id="driving-off-from-standing"></a>[Driving off from standing](history/locomotion/START_BRAKE_AND_TURN.md#driving-off-from-standing)
-- <a id="bringing-the-next-braking-foot-down"></a>[Bringing the next braking foot down](history/locomotion/START_BRAKE_AND_TURN.md#bringing-the-next-braking-foot-down)
-- <a id="the-505-attacks-its-line"></a>[The 505 attacks its line](history/locomotion/START_BRAKE_AND_TURN.md#the-505-attacks-its-line)
-- <a id="lifting-the-heel-for-the-step-being-made"></a>[Lifting the heel for the step being made](history/locomotion/START_BRAKE_AND_TURN.md#lifting-the-heel-for-the-step-being-made)
-- <a id="falling-over-in-a-turn"></a>[Falling over in a turn](history/locomotion/START_BRAKE_AND_TURN.md#falling-over-in-a-turn)
-- <a id="backing-off-and-jockeying"></a>[Backing off and jockeying](history/locomotion/START_BRAKE_AND_TURN.md#backing-off-and-jockeying)
-- <a id="what-it-looks-like"></a>[What it looks like](history/locomotion/START_BRAKE_AND_TURN.md#what-it-looks-like)
-- <a id="what-research-says-about-jockeying"></a>[What research says about jockeying](history/locomotion/START_BRAKE_AND_TURN.md#what-research-says-about-jockeying)
-- <a id="limbs-that-jump-in-a-fall"></a>[Limbs that jump in a fall](history/locomotion/FALLS_REGRESSIONS_AND_FINAL_STATUS.md#limbs-that-jump-in-a-fall)
-- <a id="failing-tests-against-mainn"></a>[Failing tests, against `Mainn`](history/locomotion/FALLS_REGRESSIONS_AND_FINAL_STATUS.md#failing-tests-against-mainn)
-- <a id="where-the-gait-spread-comes-from"></a>[Where the gait spread comes from](history/locomotion/FALLS_REGRESSIONS_AND_FINAL_STATUS.md#where-the-gait-spread-comes-from)
-
-</details>
+[Historical section-link directory](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/PHASE_1A_LOCOMOTION.md) (exact pre-cleanup snapshot).

@@ -1,6 +1,6 @@
 # Attribute calibration
 
-Rating scales and their supporting scientific evidence. Use the specific attribute scale rather than the general fallback whenever one exists. [Testing rules](TESTING_STANDARD.md) govern how the scales are applied; [benchmarks](BENCHMARKS.md) hold test configurations and measurements. Numbered sources below are also referenced in the [research archive](history/testing/README.md).
+Rating scales and their supporting scientific evidence. Use the specific attribute scale rather than the general fallback whenever one exists. [Testing rules](TESTING_STANDARD.md) govern how the scales are applied; [benchmarks](BENCHMARKS.md) hold test configurations and measurements. Numbered sources below are also referenced in the [research archive](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/testing/README.md).
 
 ## Attribute reference scales
 

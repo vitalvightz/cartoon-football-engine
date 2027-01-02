@@ -1,5 +1,0 @@
-all usable chooser records 14084 Counter({('sim', 3, True): 8261, ('sim', 3, False): 2770, ('real', 3, True): 1660, ('real', 3, False): 672, ('sim', 4, True): 249, ('sim', 5, True): 142, ('sim', 4, False): 80, ('real', 4, True): 78, ('sim', 5, False): 58, ('real', 4, False): 32, ('pressure', 4, True): 32, ('incoming', 5, False): 31, ('real', 5, True): 8, ('pressure', 4, False): 8, ('real', 5, False): 3})
-multi-choice 14074 zero old spread 10 nonpositive context anchor 0
-movement calibration {'coeff': [0.4700295530562028, 0.25137413196999], 'fit_rows': 9921, 'fit_groups': 91, 'held_rows': 3442, 'converged': True, 'objective': 0.49618511741706606, 'fixed': 0.0037272027685}
-possession calibration {'coeff': [0.05531079250936573, 0.11782135963916347], 'fit_rows': 359, 'fit_groups': 94, 'held_rows': 120, 'converged': True, 'objective': 0.5879817788749955, 'fixed': 0.0006057880850000004}
-reception calibration {'coeff': [0.3400850516308652, 0.05585956153313013], 'fit_rows': 141, 'fit_groups': 18, 'held_rows': 81, 'converged': True, 'objective': 0.40964295530606226, 'fixed': 0.002740387193}

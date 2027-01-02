@@ -16,7 +16,7 @@ Choose the right engine before writing a new experiment. Independent simulations
 | Targeted test selection, exact-base comparison, first differing frame | [`tools/checks`](tools/checks/README.md): `affected.py`, `test_report.py`, `same.py`, benchmark compare | [#60](https://github.com/vitalvightz/cartoon-football-engine/pull/60), [#64](https://github.com/vitalvightz/cartoon-football-engine/pull/64), [#65](https://github.com/vitalvightz/cartoon-football-engine/pull/65) |
 | Full match report I/O | `main.py next` prints compact summaries by default; `--full` opts into full reports; `league.py` keeps lossless compressed diagnostics | [#72](https://github.com/vitalvightz/cartoon-football-engine/pull/72), [#73](https://github.com/vitalvightz/cartoon-football-engine/pull/73) |
 
-Historical measured detailed-engine results: [performance audit](docs/POST_MIGRATION_PERFORMANCE_AUDIT.md) — 53% less CPU on six passages; 1.91× batch throughput on two workers versus one (third worker did not help under a two-CPU quota); report serialisation 34.3× faster, not faster gameplay. [#63](https://github.com/vitalvightz/cartoon-football-engine/pull/63) ran 4,096 native property cases in about 60 seconds. These are separate workloads, not a promised rate for today's 2D scenarios.
+Historical measured detailed-engine results: [performance audit](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/POST_MIGRATION_PERFORMANCE_AUDIT.md) — 53% less CPU on six passages; 1.91× batch throughput on two workers versus one (third worker did not help under a two-CPU quota); report serialisation 34.3× faster, not faster gameplay. [#63](https://github.com/vitalvightz/cartoon-football-engine/pull/63) ran 4,096 native property cases in about 60 seconds. These are separate workloads, not a promised rate for today's 2D scenarios.
 
 Full matches need the `xgboost` Python package, which scores each shot's chance (xG): `python3 -m pip install xgboost`. Without it they crash at the first shot from open play.
 
@@ -57,7 +57,7 @@ Scenes are the `SCN` entries in `tools/viz/scenes.py` (`lone*` = one player: use
 | `tests/` | Named by topic, like the code. Permanent rules: [testing standard](docs/TESTING_STANDARD.md). [Rating scales](docs/ATTRIBUTE_CALIBRATION.md) and [benchmark evidence](docs/BENCHMARKS.md) are separate; historical experiments are indexed in [research](docs/RESEARCH_INDEX.md). |
 | `tools/`, `benchmarks/` | Drawings and checks; comparisons with real football. Results are in `benchmarks/results/`. |
 | `practice/` | A separate small pitch for testing how players think, with simple bodies. Not part of the game. See its `README.md`. |
-| `docs/` | Plans and audits in use. [Research archives](docs/history/README.md) hold historical reports and checkpoints; `docs/experiments/` holds tried patches and diagnostics. |
+| `docs/` | Plans and audits in use. [Research archives](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/README.md) hold historical reports and checkpoints; `docs/experiments/` holds tried patches and diagnostics. |
 
 Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, `movement` and `physics` a file uses only those listed above it, and the packages build on each other in this order: `body` → `movement` → `ball` → `physics` → `match`. A few functions in `movement` and `passing.py` still reach forward into `physics`, importing it inside the function.
 
@@ -89,7 +89,7 @@ Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, 
 
 ## Good to know
 
-- `match()` plays a 90-minute statistical match. The physical match entry point (`physical_pass_limit=`) runs a bounded passage in `match/bounded.py`. The connected body is off by default. The bounded run can stop at a recovery horizon, so the migration benchmark covers passages. See [the validation results](docs/superpowers/plans/2026-12-23-cpp-migration.md#phase-8-whole-engine-validation-26-december-2026).
+- `match()` plays a 90-minute statistical match. The physical match entry point (`physical_pass_limit=`) runs a bounded passage in `match/bounded.py`. The connected body is off by default. The bounded run can stop at a recovery horizon, so the migration benchmark covers passages. See [the validation results](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/superpowers/plans/2026-12-23-cpp-migration.md#phase-8-whole-engine-validation-26-december-2026).
 - What the steps of a match share is in `match/state.py`, grouped by how long it lasts: `self.dice`, `self.record` and `self.shadow` for the whole match, `self.attack` for one attack, and a `chain`, `shot` or `run` handed from step to step. Teams, tactics and positions start in `match/setup.py`.
 - An attack, chain, shot or run is made afresh each time and has no defaults. An `AttributeError` on one means a step read something no step had set yet.
 - `self.attacking` and `self.defending` are side numbers: 0 home, 1 away.

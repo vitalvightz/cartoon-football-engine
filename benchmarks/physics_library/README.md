@@ -1,6 +1,6 @@
 # Physics library comparison
 
-The experiments behind [docs/PHYSICS_LIBRARY_INVESTIGATION.md](../../docs/PHYSICS_LIBRARY_INVESTIGATION.md). Nothing in the engine imports this folder, and it changes nothing in the engine.
+The experiments behind [docs/PHYSICS_LIBRARY_INVESTIGATION.md](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/PHYSICS_LIBRARY_INVESTIGATION.md). Nothing in the engine imports this folder, and it changes nothing in the engine.
 
 ```
 py -3.12 benchmarks/physics_library/engine_side.py                       # the engine as it is -> results/engine.json (about 15 s)
