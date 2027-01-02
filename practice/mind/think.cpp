@@ -72,6 +72,25 @@ struct Now { float x[ALL], y[ALL], vx[ALL], vy[ALL], doubt[ALL], both[ALL], doub
 // The chance he is near enough to where I think, for a ball played there.
 static float is_there(float doubt) { return 1-std::exp(-REACHES*REACHES/(2*doubt)); }
 
+// A keeper's familiar role is useful evidence when his observed position is uncertain.
+// Learning matches: 8,636 held-ball samples per role, per-axis MSE 7.74 m²
+// defending and 21.33 m² in possession; the latter keeper offers passing support.
+static void keeper_memory(Seen& w, const Mind& m, int i, float now) {
+    const Picture& p = m.sees;
+    if (!m.side_on_ball || p.in_hands == i || (p.restart && p.taker == i)) return;
+    const bool ours = (i == 0) == (m.side_on_ball > 0);
+    Point k = keeps_goal(i ? LONG-p.ball_x : p.ball_x, p.ball_y, ours);
+    if (i) k.x = LONG-k.x;
+    // A poorly located ball is also a poor reference for the keeper. The
+    // role prior is fused into this temporary estimate, not written into
+    // visual memory on every decision as though repeatedly observed.
+    float variance = (ours ? 21.33f : 7.74f)+ball_doubt(p, now);
+    const float reach = ORDINARY.top*std::max(0.f, now-p.clear[i])+std::sqrt(w.doubt);
+    if (reach <= 0) return;
+    variance = std::max(variance, w.doubt*(far(w.x,w.y,k.x,k.y)/reach-1));
+    take_place(w,k.x,k.y,variance);
+}
+
 // Where he thinks everyone is this instant, and how sure he is. Of a mate he also knows where he belongs, if he knows the system, and leans on that the more the less he has seen of him.
 // How much of that he uses is his teamwork: a man who plays for himself has seen the same, but doesn't think of what his mates' jobs are. From 75 up he uses all there is to know. Of real men out of sight for 3 s,
 // their jobs tell where they are 1.6 s on up to 1.4 m better than the way they were going; of a man in plain sight, nothing (docs/TESTING_STANDARD.md, "What teamwork does").
@@ -81,6 +100,7 @@ static void place_everyone(const Mind& m, const Self& s, const TeamPlan& team, f
         if (!m.sees.playing[i]) { n.x[i] = -999; n.y[i] = -999; n.vx[i] = n.vy[i] = n.both[i] = n.doubt_v[i] = 0; n.doubt[i] = 1; continue; }
         Seen w = m.sees.who[i]; const float age = std::max(0.f, now-w.at);
         drift(w, age, wanders(far(w.x, w.y, m.sees.ball_x, m.sees.ball_y)));
+        if (i != s.me && i%SIDE == 0 && m.started) keeper_memory(w,m,i,now);
         n.x[i] = clamp(w.x, 0, LONG); n.y[i] = clamp(w.y, 0, WIDE); n.vx[i] = w.vx; n.vy[i] = w.vy; n.doubt[i] = w.doubt; n.both[i] = w.both; n.doubt_v[i] = w.doubt_v;
         if (i && i < SIDE && s.me && m.started) {
             float leans = s.knows*std::min(1.f, .25f+s.rated.teamwork)*n.doubt[i]/(n.doubt[i]+IN_PLACE*IN_PLACE), ox = shape.dx[i]-shape.dx[s.me], oy = shape.dy[i]-shape.dy[s.me];
