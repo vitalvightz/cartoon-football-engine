@@ -4,7 +4,7 @@ This is a directory, not a research library or another testing standard. Read on
 
 ## Pinned archive
 
-The complete former documentation and experiment tree is preserved at commit [`b878b24`](https://github.com/vitalvightz/cartoon-football-engine/tree/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs), after Bounties #4 and #5 were merged. Every archived file remains available under its original path. Use `git show b878b24:docs/experiments/<topic>/README.md` for a specific file, or `git archive b878b24 docs/experiments/<topic>` to retrieve that topic without putting the archive back in the active tree. To reproduce an older experiment, use the source revision and commands stated in its evidence. No Git history rewrite, protected-data access or deletion of the historical evidence was performed.
+The complete former documentation and experiment tree is preserved at commit [`b878b24`](https://github.com/vitalvightz/cartoon-football-engine/tree/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs), after Bounties #4 and #5 were merged. Every archived file remains available under its original path. For example, `git show b878b24:docs/experiments/pursuit/README.md` reads a specific file, and `git archive --output=pursuit.tar b878b24 docs/experiments/pursuit` saves the topic to a tar archive without restoring it to the active tree. Substitute the relevant archived path as needed. To reproduce an older experiment, use the source revision and commands stated in its evidence. No Git history rewrite, protected-data access or deletion of the historical evidence was performed.
 
 ## Find the existing research and executable checks
 

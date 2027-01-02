@@ -57,7 +57,7 @@ Scenes are the `SCN` entries in `tools/viz/scenes.py` (`lone*` = one player: use
 | `tests/` | Named by topic, like the code. Permanent rules: [testing standard](docs/TESTING_STANDARD.md). [Rating scales](docs/ATTRIBUTE_CALIBRATION.md) and [benchmark evidence](docs/BENCHMARKS.md) are separate; historical experiments are indexed in [research](docs/RESEARCH_INDEX.md). |
 | `tools/`, `benchmarks/` | Drawings and checks; comparisons with real football. Results are in `benchmarks/results/`. |
 | `practice/` | A separate small pitch for testing how players think, with simple bodies. Not part of the game. See its `README.md`. |
-| `docs/` | Plans and audits in use. [Research archives](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/README.md) hold historical reports and checkpoints; `docs/experiments/` holds tried patches and diagnostics. |
+| `docs/` | Plans and audits in use. [Research archives](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/README.md) hold historical reports and checkpoints; [archived experiments](https://github.com/vitalvightz/cartoon-football-engine/tree/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/experiments) hold tried patches and diagnostics outside the active checkout. |
 
 Each package's `__init__.py` lists its files in a line each. In `body`, `ball`, `movement` and `physics` a file uses only those listed above it, and the packages build on each other in this order: `body` → `movement` → `ball` → `physics` → `match`. A few functions in `movement` and `passing.py` still reach forward into `physics`, importing it inside the function.
 
