@@ -360,13 +360,19 @@ struct Places {
 // Where he will have got to by those two moments if he sets off for (x, y).
 struct Way {
     float x[2], y[2], v[2], ux, uy, d, speed;
-    Way(const Self& s, float tx, float ty, float pace) {
+    Way(const Self& s, float tx, float ty, float pace, float first = AHEAD[0], float second = AHEAD[1]) {
         const float top = speed = s.legs.top*pace; d = far(s.x, s.y, tx, ty); ux = d > .5f ? (tx-s.x)/d : 0; uy = d > .5f ? (ty-s.y)/d : 0;
         float v0 = s.vx*ux+s.vy*uy, on = 0, was = 0;       // his legs, as he feels them: first he has to stop going the other way, and the faster he goes the less he gains
+        const float when[2] = {first, second};
         for (int h = 0; h < 2; h++) {
-            for (const float dt = (AHEAD[h]-was)/3; was < AHEAD[h]-1e-3f; was += dt) run_on(dt, s.legs, top, v0, on);
+            for (const float dt = (when[h]-was)/3; was < when[h]-1e-3f; was += dt) run_on(dt, s.legs, top, v0, on);
             const float f = std::min(on, d); x[h] = s.x+ux*f; y[h] = s.y+uy*f; v[h] = on < d ? v0 : 0;
         }
+    }
+    Self state(const Self& s, int h) const {
+        Self next = s;
+        next.x = x[h]; next.y = y[h]; next.vx = ux*v[h]; next.vy = uy*v[h];
+        return next;
     }
     // Query the same feasible continuation at the conditional event clock,
     // not at the earlier sample time. An arrival forecast is still conditional.
@@ -653,25 +659,45 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
                 float win = W.duel*steals(s.x, s.y, bx, by, hx, hy, mine), other = 0;       // and is a mate on him already?
                 for (int i = 1; i < SIDE; i++) if (i != s.me && m.sees.playing[i]) other = std::max(other, steals(n.x[i], n.y[i], bx, by, hx, hy, soon(n.x[i], n.y[i], n.vx[i], n.vy[i], bx, by, ORDINARY.top, ORDINARY.accel)));
                 win *= 1-W.duel*other;
-                float won = 0, beaten = 0, failed_open = 0; // one failed picture for both immediate danger and the positional debt
+                const Way approach(s, bx, by, 1);
+                const float contact = mine+SWING; // first reach, then the existing time for the foot to go in
+                const Self at_contact = Way(s, bx, by, 1, contact, contact).state(s, 0);
+                float reward = 0, beaten = 0, won_open = 0, failed_open = 0;
                 for (int h = 0; h < 2; h++) {
-                    Moment a = im.at[1][h], b; a.move(SIDE+s.me, a.s.ball_x-LEFT_BEHIND, a.s.ball_y, 0, 0); b.imagine(moment(m, n, s.me, AHEAD[h], s.me, {bx, by}), im.taste[0]);
-                    beaten += .5f*a.worth(); won += .5f*b.worth();
-                    const float x = LONG-a.s.x[SIDE+s.me], y = WIDE-a.s.y[SIDE+s.me];
-                    failed_open += .5f*(coverage[h] ? coverage[h]->costs(!s.me, x, y) : costs(x, y));
+                    Moment a = im.at[1][h];
+                    const bool before = AHEAD[h] <= contact;
+                    // Before the challenge both outcomes have the same approach.
+                    // After a miss allow only a reachable continuation from that
+                    // approach, not a jump to the inherited beaten target.
+                    Self pose = approach.state(s, h);
+                    if (!before) {
+                        const float left = AHEAD[h]-contact;
+                        pose = Way(at_contact, LONG-a.s.ball_x+LEFT_BEHIND, WIDE-a.s.ball_y, 1, left, left).state(at_contact, 0);
+                    }
+                    a.move(SIDE+s.me, LONG-pose.x, WIDE-pose.y, -pose.vx, -pose.vy);
+                    const float danger = a.worth();
+                    const float open = coverage[h] ? coverage[h]->costs(!s.me, pose.x, pose.y) : costs(pose.x, pose.y);
+                    beaten += .5f*danger;
+                    // A still-approaching defender can protect the carrier's lane.
+                    // A failed challenge gets no assumed holding credit.
+                    const float debt = .5f*open*(before ? 1-a.holds[s.me][Moment::HERE] : 1);
+                    failed_open += debt;
+                    if (before) { reward -= .5f*danger; won_open += debt; }
+                    else {
+                        Moment b; b.imagine(moment(m, n, s.me, AHEAD[h], s.me, {bx, by}, contact), im.taste[0]);
+                        reward += .5f*b.worth()*im.taste[1].loss;
+                    }
                 }
                 if (m.doing.kind == Kind::win) current = k;
-                // A winner has the ball and pays no defensive positional cost.
-                // Only a miss leaves the failed picture's positional debt.
-                const float failed_price = price_of(failed_open), reward = won*im.taste[1].loss;
-                Option get = movement(Kind::win, bx, by, 1, Way(s, bx, by, 1),
-                    win*reward-(1-win)*beaten, (1-win)*failed_price);
+                const float won_price = price_of(won_open), failed_price = price_of(failed_open);
+                Option get = movement(Kind::win, bx, by, 1, approach,
+                    win*reward-(1-win)*beaten, win*won_price+(1-win)*failed_price);
                 get.pace = win; add(get, meet);
                 float stays = -1; for (int i = 0; i < k-1; i++) stays = std::max(stays, o[i].worth);
-                // Solve the same expected value for the break-even chance.
-                // Use the conditional (unweighted) failed debt, not get.price.
-                const float failure = beaten+failed_price;
-                m.needs = clamp((stays+failure+get.effort)/std::max(reward+failure, 1e-4f), .1f, .9f);
+                // Break-even odds use the same two unweighted conditional net
+                // outcomes, with effort paid once for attempting either.
+                const float failure = beaten+failed_price, success = reward-won_price;
+                m.needs = clamp((stays+failure+get.effort)/std::max(success+failure, 1e-4f), .1f, .9f);
             }
         }
     }
