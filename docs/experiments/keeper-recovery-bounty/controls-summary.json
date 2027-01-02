@@ -1,0 +1,3537 @@
+[
+  {
+    "key": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": false,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": false,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      0,
+      0,
+      1,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 1,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 1,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      0,
+      1,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      0,
+      1,
+      1,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      0,
+      1,
+      1,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      0,
+      2,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": false,
+    "base": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      0,
+      2,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": false,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      0,
+      2,
+      1,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": false,
+    "base": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      0,
+      2,
+      1,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      18
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 1,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      1,
+      0,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 1,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      1,
+      0,
+      1,
+      0
+    ],
+    "changed": 2,
+    "eligible": 22,
+    "changed_players": [
+      20,
+      21
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      1,
+      0,
+      1,
+      1
+    ],
+    "changed": 2,
+    "eligible": 22,
+    "changed_players": [
+      20,
+      21
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      1,
+      1,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      1,
+      1,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      1,
+      1,
+      1,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      1,
+      2,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 1,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      1,
+      2,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      1,
+      2,
+      1,
+      0
+    ],
+    "changed": 4,
+    "eligible": 22,
+    "changed_players": [
+      2,
+      7,
+      17,
+      21
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      1,
+      2,
+      1,
+      1
+    ],
+    "changed": 4,
+    "eligible": 22,
+    "changed_players": [
+      2,
+      6,
+      17,
+      21
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      2,
+      0,
+      0,
+      0
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      20
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      2,
+      0,
+      0,
+      1
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      20
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      2,
+      0,
+      1,
+      0
+    ],
+    "changed": 2,
+    "eligible": 22,
+    "changed_players": [
+      20,
+      21
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      2,
+      0,
+      1,
+      1
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      20
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 1,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      2,
+      1,
+      0,
+      0
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      2
+    ],
+    "events": false,
+    "ball": false,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      2,
+      1,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      2,
+      1,
+      1,
+      0
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      2
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      2,
+      1,
+      1,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      2,
+      2,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": false,
+    "base": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      2,
+      2,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": false,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      2,
+      2,
+      1,
+      0
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      18
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      0,
+      2,
+      2,
+      1,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      0,
+      0,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": false,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      0,
+      0,
+      1,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      0,
+      0,
+      1,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 1,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      0,
+      1,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      0,
+      1,
+      1,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 3,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      0,
+      1,
+      1,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      0,
+      2,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": false,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      0,
+      2,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 1,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      0,
+      2,
+      1,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 1,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 1,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      0,
+      2,
+      1,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      1,
+      0,
+      0,
+      0
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      19
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 1,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      1,
+      0,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      20
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      1,
+      0,
+      1,
+      1
+    ],
+    "changed": 2,
+    "eligible": 22,
+    "changed_players": [
+      20,
+      21
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      1,
+      1,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      1,
+      1,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      1,
+      1,
+      1,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 3,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 3,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      1,
+      2,
+      0,
+      0
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      1
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      1,
+      2,
+      0,
+      1
+    ],
+    "changed": 2,
+    "eligible": 22,
+    "changed_players": [
+      2,
+      3
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 1,
+      "passes": 1,
+      "turnovers": 1,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      1,
+      2,
+      1,
+      0
+    ],
+    "changed": 3,
+    "eligible": 22,
+    "changed_players": [
+      5,
+      17,
+      21
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      1,
+      2,
+      1,
+      1
+    ],
+    "changed": 5,
+    "eligible": 22,
+    "changed_players": [
+      1,
+      2,
+      3,
+      17,
+      19
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      2,
+      0,
+      0,
+      0
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      20
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      2,
+      0,
+      0,
+      1
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      20
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      2,
+      0,
+      1,
+      0
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      20
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 1,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      2,
+      0,
+      1,
+      1
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      20
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      2,
+      1,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      2,
+      1,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      2,
+      1,
+      1,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      2,
+      1,
+      1,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      2,
+      2,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": false,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      2,
+      2,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": false,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      2,
+      2,
+      1,
+      0
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      17
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      1,
+      2,
+      2,
+      1,
+      1
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      3
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 1,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      0,
+      0,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 1,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 1,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      0,
+      0,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 1,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 1,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      0,
+      0,
+      1,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 1
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 1
+    }
+  },
+  {
+    "key": [
+      2,
+      0,
+      0,
+      1,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      0,
+      1,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      0,
+      1,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      0,
+      1,
+      1,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      0,
+      1,
+      1,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      0,
+      2,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      0,
+      2,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      0,
+      2,
+      1,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": false,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      0,
+      2,
+      1,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      1,
+      0,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 1,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 1,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      1,
+      0,
+      0,
+      1
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      19
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 1,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 1,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      1,
+      0,
+      1,
+      0
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      20
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 1
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 1,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      1,
+      0,
+      1,
+      1
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      20
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      1,
+      1,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      1,
+      1,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 3,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 3,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      1,
+      1,
+      1,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      1,
+      1,
+      1,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      1,
+      2,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      1,
+      2,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      1,
+      2,
+      1,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      1,
+      2,
+      1,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 1
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 1,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      2,
+      0,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 1,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 1,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      2,
+      0,
+      0,
+      1
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      19
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 1,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      2,
+      0,
+      1,
+      0
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      19
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      2,
+      0,
+      1,
+      1
+    ],
+    "changed": 1,
+    "eligible": 22,
+    "changed_players": [
+      19
+    ],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 1,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      2,
+      1,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      2,
+      1,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      2,
+      1,
+      1,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      2,
+      1,
+      1,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": false,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      2,
+      2,
+      0,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 3,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      2,
+      2,
+      0,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 2,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      2,
+      2,
+      1,
+      0
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  },
+  {
+    "key": [
+      2,
+      2,
+      2,
+      1,
+      1
+    ],
+    "changed": 0,
+    "eligible": 22,
+    "changed_players": [],
+    "events": true,
+    "ball": true,
+    "base": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 0,
+      "turnovers": 0,
+      "tackles": 0
+    },
+    "cand": {
+      "shots": 0,
+      "goals": 0,
+      "saves": 0,
+      "catches": 0,
+      "passes": 1,
+      "turnovers": 0,
+      "tackles": 0
+    }
+  }
+]

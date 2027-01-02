@@ -1,0 +1,86 @@
+--- a/practice/world.cpp
++++ b/practice/world.cpp
+@@ -3,10 +3,25 @@
+ #include <memory>
+ #include <vector>
+ #include <cstring>
++#include <cstdio>
++#include <dlfcn.h>
+ #include "world.hpp"
+ #include "mind/worth.hpp"
+ 
+ namespace pitch {
++using Decide = bool (*)(mind::Mind&, const mind::Self&, const mind::TeamPlan&, float, mind::Shout&, mind::Notes*, bool);
++static Decide chosen_brain[2]{mind::think,mind::think};
++static void* brain_lib[2]{};
++static unsigned brain_mask=0, trace_mask=0;
++static FILE* trace_file=nullptr;
++struct MixedTrace {
++    int who, brain, holder, in_hands;
++    float t, gaze, reaction, place_x, place_y, last_doubt, last_chosen_at;
++    mind::Option previous, chosen;
++    float actual_ball[6], x[mind::ALL], y[mind::ALL], vx[mind::ALL], vy[mind::ALL];
++    mind::Notes notes;
++    float memory[mind::ALL][8], perceived_ball_v[3]; double facing; Limits physical;
++};
+ using namespace mind;
+ constexpr double BACKSWING = .2;                       // s: a pass can't leave sooner after he makes up his mind (estimate)
+ constexpr double FOOT = 7;                             // m/s: a foot going in for the ball (estimate)
+@@ -59,9 +74,27 @@
+ 
+ void World::decide(int i) {
+     Self s = feels(i); Mind& m = minds[i]; Shout shout; auto from = std::chrono::steady_clock::now();
+-    bool noting = i == watched && float(now) >= inside.t-1e-4f, thought = think(m, s, sides[i/SIDE].plan, float(now), shout, noting ? &inside.notes : nullptr, keeps);       // only a run somebody can look into has to explain itself
++    const bool traced = trace_file && watched == -1 && holder==i && std::hypot(LONG-s.x,s.y-MIDDLE)>20;
++    Mind before; if(traced)before=m;
++    MixedTrace row{}; if (traced) { row.previous=m.doing;row.last_doubt=m.doubt;row.last_chosen_at=m.chosen_at; }
++    bool noting = i == watched && float(now) >= inside.t-1e-4f, thought = mind::think(m, s, sides[i/SIDE].plan, float(now), shout, noting ? &inside.notes : traced ? &row.notes : nullptr, keeps);       // only a run somebody can look into has to explain itself
+     thinking += std::chrono::duration<double>(std::chrono::steady_clock::now()-from).count();
+     if (!thought) return;
++    if (traced && m.doing.kind==Kind::shoot) {
++        row.who=i;row.brain=(brain_mask>>(i/SIDE))&1;row.holder=holder;row.in_hands=in_hands;row.t=now;row.gaze=men[i].gaze;row.reaction=men[i].reaction;row.place_x=m.place_x;row.place_y=m.place_y;row.chosen=m.doing;
++        row.actual_ball[0]=ball.x;row.actual_ball[1]=ball.y;row.actual_ball[2]=ball.z;row.actual_ball[3]=ball.vx;row.actual_ball[4]=ball.vy;row.actual_ball[5]=ball.vz;
++        row.facing=men[i].facing;row.physical=men[i].now;row.perceived_ball_v[0]=m.sees.ball_vx;row.perceived_ball_v[1]=m.sees.ball_vy;row.perceived_ball_v[2]=m.sees.ball_vz;
++        for(int j=0;j<ALL;j++) {
++            row.x[j]=men[j].x;row.y[j]=men[j].y;row.vx[j]=men[j].vx;row.vy[j]=men[j].vy;
++            const auto& q=m.sees.who[j];auto& v=row.memory[j];v[0]=q.x;v[1]=q.y;v[2]=q.vx;v[3]=q.vy;v[4]=q.at;v[5]=q.doubt;v[6]=q.both;v[7]=q.doubt_v;
++        }
++        row.brain=1; std::fwrite(&row,sizeof(row),1,trace_file);
++        Shout alt; MixedTrace other=row; other.brain=0;
++        if(chosen_brain[0](before,s,sides[i/SIDE].plan,float(now),alt,&other.notes,keeps)){
++            other.chosen=before.doing;other.place_x=before.place_x;other.place_y=before.place_y;
++            std::fwrite(&other,sizeof(other),1,trace_file);
++        }
++    }
+     if (noting) { inside.t = now; inside.gaze = men[i].gaze; inside.reaction = men[i].reaction; caught = true; }
+     Thought t; t.t = now; t.who = i; t.holder = m.holder; t.side_on_ball = m.side_on_ball; t.drew = m.why.drew; t.chose = m.doing; t.nearly = m.nearly; t.stay = m.why.stay; t.followed = m.why.followed; t.alone = m.why.alone; t.mates = m.why.mates; t.place_x = m.place_x; t.place_y = m.place_y; for (int j = 0; j < ALL; j++) { bool in = m.sees.playing[j]; t.sees[2*j] = in ? 10*m.sees.who[j].x : -9990; t.sees[2*j+1] = in ? 10*m.sees.who[j].y : -9990; }
+     t.sees[2*(i%SIDE)] = 10*s.x; t.sees[2*(i%SIDE)+1] = 10*s.y; t.sees[44] = 10*m.sees.ball_x; t.sees[45] = 10*m.sees.ball_y; thoughts.push_back(t);
+@@ -420,3 +453,28 @@
+ }
+ void ball_runs(Ball* b, double dt, int n) { for (int i = 0; i < n; i++) step_ball(*b, dt); }
+ }
++// Isolated coaching harness only. Apply pre-existing roster before perception seeding.
++extern "C" void pitch_coach_start(void* p) {
++    auto& w = *(pitch::World*)p;
++    while (w.changed < int(w.changes.size()) && w.changes[w.changed].tick <= 0)
++        w.change(w.changes[w.changed++]);
++}
++
++extern "C" bool pitch_mixed(unsigned mask,const char* home,const char* away) {
++    pitch::brain_mask=mask; const char* names[2]={home,away};
++    for(int i=0;i<2;i++) {
++        if(pitch::brain_lib[i]) { dlclose(pitch::brain_lib[i]);pitch::brain_lib[i]=nullptr; }
++        void* lib=dlopen(names[i],RTLD_NOW|RTLD_LOCAL|RTLD_DEEPBIND); if(!lib) {std::fprintf(stderr,"%s\n",dlerror());return false;}
++        auto f=reinterpret_cast<pitch::Decide>(dlsym(lib,"_ZN4mind5thinkERNS_4MindERKNS_4SelfERKNS_8TeamPlanEfRNS_5ShoutEPNS_5NotesEb"));
++        if(!f) { std::fprintf(stderr,"%s\n",dlerror());return false; } pitch::brain_lib[i]=lib;pitch::chosen_brain[i]=f;
++        auto* weights=static_cast<mind::Weights*>(dlsym(lib,"_ZN4mind1WE"));if(!weights)return false; *weights=mind::W;
++    }
++    return true;
++}
++extern "C" size_t pitch_mixed_size() { return sizeof(pitch::MixedTrace); }
++extern "C" void pitch_mixed_trace(unsigned mask,const char* path,const char*) {
++    if(pitch::trace_file) std::fclose(pitch::trace_file);
++    pitch::trace_mask=mask; pitch::trace_file=path?std::fopen(path,"wb"):nullptr;
++}
++
++extern "C" void pitch_forecast_body(double* pos,double* face,const pitch::Limits* l,double tx,double ty,double cap,const double* watch,double dt,int n) { for(int i=0;i<n;i++) pitch::step_legs(pos,*face,*l,tx,ty,cap,watch,dt,false); }

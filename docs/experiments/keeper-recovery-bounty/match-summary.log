@@ -1,0 +1,13 @@
+fresh matched 320 rich subset native tally exact baseline 40
+beaten 268 247 diff -21 paired bootstrap95 (total) [-64.0, 23.0]
+beaten_followed_shot 65 75 diff 10 paired bootstrap95 (total) [-14.0, 34.0]
+frames 384000 384000 diff 0 paired bootstrap95 (total) [0.0, 0.0]
+goals 86 57 diff -29 paired bootstrap95 (total) [-51.0, -8.0]
+held_frames 187045 183815 diff -3230 paired bootstrap95 (total) [-6881.0, 372.0]
+passes 8357 8417 diff 60 paired bootstrap95 (total) [-77.0, 201.0]
+retained 6734 6842 diff 108 paired bootstrap95 (total) [-62.0, 277.0]
+shots 545 643 diff 98 paired bootstrap95 (total) [40.0, 155.0]
+won 217 205 diff -12 paired bootstrap95 (total) [-52.0, 27.0]
+base rich 40 shots 64 goals next event 10 near shots 62 near goals 10 mean range 12.37548877966844 mean keeper lane-off 0.6182279330696621 mean near keeper depth 4.605575205526746 saves 22 catches 58
+candidate rich 40 shots 90 goals next event 8 near shots 59 near goals 8 mean range 18.268186176587083 mean keeper lane-off 0.7138532930327068 mean near keeper depth 4.589589122539727 saves 21 catches 53
+largest goals difference [(8600034, 2, 0, 3, 3), (8600073, 0, 2, 1, 4), (8600159, 2, 0, 3, 2), (8600194, 2, 0, 3, 1), (8600215, 2, 0, 3, 1), (8600273, 0, 2, 1, 3), (8600319, 0, 2, 0, 1), (8600002, 1, 0, 2, 2)]

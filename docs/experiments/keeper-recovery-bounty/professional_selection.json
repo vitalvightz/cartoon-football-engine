@@ -1,0 +1,497 @@
+[
+  {
+    "id": 2,
+    "source": "../counterattack-audit/traces/0002.json.gz",
+    "first": 15.4,
+    "eligible": 10,
+    "initial_gap": 5.137628703285232,
+    "duration": 27.0,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 4,
+    "source": "../counterattack-audit/traces/0004.json.gz",
+    "first": 11.2,
+    "eligible": 21,
+    "initial_gap": 3.1156914246661533,
+    "duration": 15.4,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 6,
+    "source": "../counterattack-audit/traces/0006.json.gz",
+    "first": 5.2,
+    "eligible": 1,
+    "initial_gap": 3.024516664113276,
+    "duration": 7.6,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 12,
+    "source": "../counterattack-audit/traces/0012.json.gz",
+    "first": 3.2,
+    "eligible": 2,
+    "initial_gap": 4.040714362630628,
+    "duration": 9.2,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 13,
+    "source": "../counterattack-audit/traces/0013.json.gz",
+    "first": 18.6,
+    "eligible": 7,
+    "initial_gap": 4.403041759625693,
+    "duration": 22.2,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 17,
+    "source": "../counterattack-audit/traces/0017.json.gz",
+    "first": 15.6,
+    "eligible": 14,
+    "initial_gap": 3.9507930301092125,
+    "duration": 23.0,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 18,
+    "source": "../counterattack-audit/traces/0018.json.gz",
+    "first": 4.8,
+    "eligible": 22,
+    "initial_gap": 4.012726291997959,
+    "duration": 13.0,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 23,
+    "source": "../counterattack-audit/traces/0023.json.gz",
+    "first": 23.0,
+    "eligible": 10,
+    "initial_gap": 3.0349533045139463,
+    "duration": 26.0,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 24,
+    "source": "../counterattack-audit/traces/0024.json.gz",
+    "first": 5.2,
+    "eligible": 23,
+    "initial_gap": 3.6089503376856946,
+    "duration": 11.6,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 25,
+    "source": "../counterattack-audit/traces/0025.json.gz",
+    "first": 7.2,
+    "eligible": 4,
+    "initial_gap": 3.3366633903711915,
+    "duration": 13.4,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 28,
+    "source": "../counterattack-audit/traces/0028.json.gz",
+    "first": 9.8,
+    "eligible": 18,
+    "initial_gap": 4.112350555875351,
+    "duration": 16.4,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 31,
+    "source": "../counterattack-audit/traces/0031.json.gz",
+    "first": 39.2,
+    "eligible": 30,
+    "initial_gap": 4.927033519394303,
+    "duration": 49.2,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 36,
+    "source": "../counterattack-audit/traces/0036.json.gz",
+    "first": 17.4,
+    "eligible": 26,
+    "initial_gap": 3.1059806262059015,
+    "duration": 25.2,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 38,
+    "source": "../counterattack-audit/traces/0038.json.gz",
+    "first": 8.0,
+    "eligible": 50,
+    "initial_gap": 3.1587934223530727,
+    "duration": 21.0,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 41,
+    "source": "../counterattack-audit/traces/0041.json.gz",
+    "first": 34.0,
+    "eligible": 1,
+    "initial_gap": 3.7094621306972932,
+    "duration": 34.2,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 43,
+    "source": "../counterattack-audit/traces/0043.json.gz",
+    "first": 7.2,
+    "eligible": 114,
+    "initial_gap": 3.147215811639767,
+    "duration": 50.0,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 44,
+    "source": "../counterattack-audit/traces/0044.json.gz",
+    "first": 3.8,
+    "eligible": 32,
+    "initial_gap": 3.7263921190246942,
+    "duration": 17.2,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 58,
+    "source": "../counterattack-audit/traces/0058.json.gz",
+    "first": 31.8,
+    "eligible": 4,
+    "initial_gap": 4.7918896923582945,
+    "duration": 38.6,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 59,
+    "source": "../counterattack-audit/traces/0059.json.gz",
+    "first": 38.2,
+    "eligible": 25,
+    "initial_gap": 5.633437622111657,
+    "duration": 49.6,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 60,
+    "source": "../counterattack-audit/traces/0060.json.gz",
+    "first": 14.4,
+    "eligible": 25,
+    "initial_gap": 5.633437622111657,
+    "duration": 25.8,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 62,
+    "source": "../counterattack-audit/traces/0062.json.gz",
+    "first": 15.6,
+    "eligible": 29,
+    "initial_gap": 4.418559437925976,
+    "duration": 48.0,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 63,
+    "source": "../counterattack-audit/traces/0063.json.gz",
+    "first": 17.2,
+    "eligible": 48,
+    "initial_gap": 3.8253418797014622,
+    "duration": 28.8,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 65,
+    "source": "../counterattack-audit/traces/0065.json.gz",
+    "first": 11.4,
+    "eligible": 1,
+    "initial_gap": 4.0355086608427495,
+    "duration": 11.6,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 68,
+    "source": "../counterattack-audit/traces/0068.json.gz",
+    "first": 17.6,
+    "eligible": 2,
+    "initial_gap": 3.0039599846435476,
+    "duration": 24.0,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 69,
+    "source": "../counterattack-audit/traces/0069.json.gz",
+    "first": 8.4,
+    "eligible": 14,
+    "initial_gap": 5.025408777901155,
+    "duration": 11.4,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 71,
+    "source": "../counterattack-audit/traces/0071.json.gz",
+    "first": 7.2,
+    "eligible": 34,
+    "initial_gap": 4.819918619278821,
+    "duration": 26.8,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 72,
+    "source": "../counterattack-audit/traces/0072.json.gz",
+    "first": 8.4,
+    "eligible": 13,
+    "initial_gap": 4.81547629450727,
+    "duration": 15.0,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 75,
+    "source": "../counterattack-audit/traces/0075.json.gz",
+    "first": 24.4,
+    "eligible": 15,
+    "initial_gap": 5.8972847943395905,
+    "duration": 28.0,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 82,
+    "source": "../counterattack-audit/traces/0082.json.gz",
+    "first": 11.8,
+    "eligible": 50,
+    "initial_gap": 4.883630116658475,
+    "duration": 29.4,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 89,
+    "source": "../counterattack-audit/traces/0089.json.gz",
+    "first": 21.0,
+    "eligible": 2,
+    "initial_gap": 3.493913700781405,
+    "duration": 25.8,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 94,
+    "source": "../counterattack-audit/traces/0094.json.gz",
+    "first": 16.2,
+    "eligible": 50,
+    "initial_gap": 3.0679103306165176,
+    "duration": 31.2,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 95,
+    "source": "../counterattack-audit/traces/0095.json.gz",
+    "first": 9.0,
+    "eligible": 26,
+    "initial_gap": 4.788048539129793,
+    "duration": 16.0,
+    "match": "DFL-MAT-J03WMX"
+  },
+  {
+    "id": 119,
+    "source": "../counterattack-audit/traces/0119.json.gz",
+    "first": 13.4,
+    "eligible": 18,
+    "initial_gap": 8.903404007470265,
+    "duration": 18.2,
+    "match": "DFL-MAT-J03WOH"
+  },
+  {
+    "id": 130,
+    "source": "../counterattack-audit/traces/0130.json.gz",
+    "first": 9.4,
+    "eligible": 13,
+    "initial_gap": 7.262121375521471,
+    "duration": 19.4,
+    "match": "DFL-MAT-J03WOH"
+  },
+  {
+    "id": 133,
+    "source": "../counterattack-audit/traces/0133.json.gz",
+    "first": 24.6,
+    "eligible": 3,
+    "initial_gap": 3.0879199997275113,
+    "duration": 26.6,
+    "match": "DFL-MAT-J03WOH"
+  },
+  {
+    "id": 152,
+    "source": "../counterattack-audit/traces/0152.json.gz",
+    "first": 15.2,
+    "eligible": 29,
+    "initial_gap": 5.387386358443163,
+    "duration": 26.2,
+    "match": "DFL-MAT-J03WOH"
+  },
+  {
+    "id": 156,
+    "source": "../counterattack-audit/traces/0156.json.gz",
+    "first": 18.4,
+    "eligible": 29,
+    "initial_gap": 3.2644129627049736,
+    "duration": 44.8,
+    "match": "DFL-MAT-J03WOH"
+  },
+  {
+    "id": 158,
+    "source": "../counterattack-audit/traces/0158.json.gz",
+    "first": 12.6,
+    "eligible": 19,
+    "initial_gap": 3.4406263314738132,
+    "duration": 29.4,
+    "match": "DFL-MAT-J03WOH"
+  },
+  {
+    "id": 162,
+    "source": "../counterattack-audit/traces/0162.json.gz",
+    "first": 8.2,
+    "eligible": 18,
+    "initial_gap": 4.515297467944661,
+    "duration": 17.2,
+    "match": "DFL-MAT-J03WOH"
+  },
+  {
+    "id": 171,
+    "source": "../counterattack-audit/traces/0171.json.gz",
+    "first": 17.4,
+    "eligible": 9,
+    "initial_gap": 3.0039507660118296,
+    "duration": 27.0,
+    "match": "DFL-MAT-J03WOH"
+  },
+  {
+    "id": 179,
+    "source": "../counterattack-audit/traces/0179.json.gz",
+    "first": 22.8,
+    "eligible": 16,
+    "initial_gap": 5.47334298089741,
+    "duration": 30.6,
+    "match": "DFL-MAT-J03WOH"
+  },
+  {
+    "id": 192,
+    "source": "../counterattack-audit/traces/0192.json.gz",
+    "first": 41.6,
+    "eligible": 7,
+    "initial_gap": 6.489412462644663,
+    "duration": 44.8,
+    "match": "DFL-MAT-J03WOH"
+  },
+  {
+    "id": 199,
+    "source": "../counterattack-audit/traces/0199.json.gz",
+    "first": 19.4,
+    "eligible": 12,
+    "initial_gap": 3.016444586848435,
+    "duration": 22.2,
+    "match": "DFL-MAT-J03WOH"
+  },
+  {
+    "id": 212,
+    "source": "../counterattack-audit/traces/0212.json.gz",
+    "first": 24.6,
+    "eligible": 12,
+    "initial_gap": 5.1301298108970705,
+    "duration": 27.0,
+    "match": "DFL-MAT-J03WOY"
+  },
+  {
+    "id": 213,
+    "source": "../counterattack-audit/traces/0213.json.gz",
+    "first": 9.8,
+    "eligible": 12,
+    "initial_gap": 5.1301298108970705,
+    "duration": 12.2,
+    "match": "DFL-MAT-J03WOY"
+  },
+  {
+    "id": 225,
+    "source": "../counterattack-audit/traces/0225.json.gz",
+    "first": 8.0,
+    "eligible": 7,
+    "initial_gap": 4.425287208892902,
+    "duration": 16.0,
+    "match": "DFL-MAT-J03WOY"
+  },
+  {
+    "id": 232,
+    "source": "../counterattack-audit/traces/0232.json.gz",
+    "first": 23.8,
+    "eligible": 27,
+    "initial_gap": 4.733683342452239,
+    "duration": 31.0,
+    "match": "DFL-MAT-J03WOY"
+  },
+  {
+    "id": 234,
+    "source": "../counterattack-audit/traces/0234.json.gz",
+    "first": 7.2,
+    "eligible": 53,
+    "initial_gap": 3.1949088097585427,
+    "duration": 21.0,
+    "match": "DFL-MAT-J03WOY"
+  },
+  {
+    "id": 242,
+    "source": "../counterattack-audit/traces/0242.json.gz",
+    "first": 23.8,
+    "eligible": 44,
+    "initial_gap": 3.069628779027622,
+    "duration": 45.0,
+    "match": "DFL-MAT-J03WOY"
+  },
+  {
+    "id": 245,
+    "source": "../counterattack-audit/traces/0245.json.gz",
+    "first": 29.2,
+    "eligible": 30,
+    "initial_gap": 4.103486034428291,
+    "duration": 40.2,
+    "match": "DFL-MAT-J03WOY"
+  },
+  {
+    "id": 247,
+    "source": "../counterattack-audit/traces/0247.json.gz",
+    "first": 22.0,
+    "eligible": 22,
+    "initial_gap": 3.6423324968488187,
+    "duration": 41.0,
+    "match": "DFL-MAT-J03WOY"
+  },
+  {
+    "id": 250,
+    "source": "../counterattack-audit/traces/0250.json.gz",
+    "first": 10.8,
+    "eligible": 25,
+    "initial_gap": 5.047703515843928,
+    "duration": 18.0,
+    "match": "DFL-MAT-J03WOY"
+  },
+  {
+    "id": 253,
+    "source": "../counterattack-audit/traces/0253.json.gz",
+    "first": 5.6,
+    "eligible": 5,
+    "initial_gap": 3.69797881380412,
+    "duration": 12.0,
+    "match": "DFL-MAT-J03WOY"
+  },
+  {
+    "id": 255,
+    "source": "../counterattack-audit/traces/0255.json.gz",
+    "first": 13.6,
+    "eligible": 30,
+    "initial_gap": 3.542878024129989,
+    "duration": 31.6,
+    "match": "DFL-MAT-J03WOY"
+  },
+  {
+    "id": 256,
+    "source": "../counterattack-audit/traces/0256.json.gz",
+    "first": 8.8,
+    "eligible": 9,
+    "initial_gap": 5.4705194110770305,
+    "duration": 13.2,
+    "match": "DFL-MAT-J03WOY"
+  }
+]

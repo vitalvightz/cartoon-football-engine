@@ -1,0 +1,3001 @@
+[
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500000041",
+  "frame": 12519,
+  "team": "DFL-CLU-000008",
+  "shooter": "DFL-OBJ-0027AX",
+  "distance": 17.15,
+  "xg": 0.0476,
+  "outcome": "ShotWide",
+  "buildup": "crossOpenPlay",
+  "setup": "crossFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "true",
+  "pressure": "0.68",
+  "defenders": "1",
+  "open": true,
+  "half": 0,
+  "trackingframe": 12520,
+  "tracked_valid": true,
+  "shooter_xy": [
+   89.97000122070312,
+   25.670000076293945
+  ],
+  "ball_xy": [
+   91.56999969482422,
+   25.34000015258789
+  ],
+  "keeper_xy": [
+   103.38999938964844,
+   32.16999816894531
+  ],
+  "keeper_depth": 2.4374184431475676,
+  "keeper_lane": 0.8201596000851125,
+  "tracked_range": 17.183997265904356,
+  "ball_player_gap": 1.6336753247924847
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500000187",
+  "frame": 21707,
+  "team": "DFL-CLU-00000G",
+  "shooter": "DFL-OBJ-0026PM",
+  "distance": 20.52,
+  "xg": 0.0399,
+  "outcome": "SuccessfulShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.90",
+  "defenders": "1",
+  "open": true,
+  "half": 0,
+  "trackingframe": 21705,
+  "tracked_valid": true,
+  "shooter_xy": [
+   89.52000045776367,
+   47.77000045776367
+  ],
+  "ball_xy": [
+   89.21000003814697,
+   47.170000076293945
+  ],
+  "keeper_xy": [
+   102.31999969482422,
+   36.260000228881836
+  ],
+  "keeper_depth": 3.505710009440061,
+  "keeper_lane": 0.09261441952985948,
+  "tracked_range": 20.718187624269856,
+  "ball_player_gap": 0.6753522917162176
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500000282",
+  "frame": 28277,
+  "team": "DFL-CLU-000008",
+  "shooter": "DFL-OBJ-J01BGM",
+  "distance": 8.0,
+  "xg": 0.0847,
+  "outcome": "SavedShot",
+  "buildup": "throwIn",
+  "setup": "throwIn",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.85",
+  "defenders": "0",
+  "open": false,
+  "half": 0,
+  "trackingframe": 28275,
+  "tracked_valid": true,
+  "shooter_xy": [
+   100.72000122070312,
+   26.920000076293945
+  ],
+  "ball_xy": [
+   100.22000122070312,
+   27.649999618530273
+  ],
+  "keeper_xy": [
+   100.41999816894531,
+   27.880001068115234
+  ],
+  "keeper_depth": 7.644004428225756,
+  "keeper_lane": 0.7533810924862414,
+  "tracked_range": 8.273136555772574,
+  "ball_player_gap": 0.8848159874602451
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500000365",
+  "frame": 35103,
+  "team": "DFL-CLU-00000G",
+  "shooter": "DFL-OBJ-0002AU",
+  "distance": 16.43,
+  "xg": 0.0448,
+  "outcome": "BlockedShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "0.73",
+  "defenders": "2",
+  "open": true,
+  "half": 0,
+  "trackingframe": 35105,
+  "tracked_valid": true,
+  "shooter_xy": [
+   92.22999954223633,
+   44.439998626708984
+  ],
+  "ball_xy": [
+   94.52000045776367,
+   44.43000030517578
+  ],
+  "keeper_xy": [
+   103.2400016784668,
+   35.97999954223633
+  ],
+  "keeper_depth": 2.649149350084997,
+  "keeper_lane": 0.4189421322073386,
+  "tracked_range": 16.49443794183269,
+  "ball_player_gap": 2.290022742146801
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500000396",
+  "frame": 37680,
+  "team": "DFL-CLU-00000G",
+  "shooter": "DFL-OBJ-0000IA",
+  "distance": 7.18,
+  "xg": 0.1542,
+  "outcome": "ShotWoodWork",
+  "buildup": "crossOpenPlay",
+  "setup": "crossFromOpenPlay",
+  "type": "head",
+  "counter": "false",
+  "pressure": "1.31",
+  "defenders": "2",
+  "open": true,
+  "half": 0,
+  "trackingframe": 37680,
+  "tracked_valid": true,
+  "shooter_xy": [
+   98.97999954223633,
+   37.920000076293945
+  ],
+  "ball_xy": [
+   99.59999990463257,
+   37.29999923706055
+  ],
+  "keeper_xy": [
+   104.15999984741211,
+   34.119998931884766
+  ],
+  "keeper_depth": 0.848528137424543,
+  "keeper_lane": 0.35780665227870523,
+  "tracked_range": 7.183787727210441,
+  "ball_player_gap": 0.8768132583518498
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500000482",
+  "frame": 43775,
+  "team": "DFL-CLU-000008",
+  "shooter": "DFL-OBJ-002GKO",
+  "distance": 13.21,
+  "xg": 0.104,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "true",
+  "pressure": "1.09",
+  "defenders": "1",
+  "open": true,
+  "half": 0,
+  "trackingframe": 43775,
+  "tracked_valid": true,
+  "shooter_xy": [
+   92.4000015258789,
+   30.020000457763672
+  ],
+  "ball_xy": [
+   92.38999938964844,
+   30.3799991607666
+  ],
+  "keeper_xy": [
+   102.45999908447266,
+   32.84000015258789
+  ],
+  "keeper_depth": 2.792347452749364,
+  "keeper_lane": 0.34107126025189516,
+  "tracked_range": 13.213642870308524,
+  "ball_player_gap": 0.36013762493380835
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500000536",
+  "frame": 49851,
+  "team": "DFL-CLU-000008",
+  "shooter": "DFL-OBJ-0027AX",
+  "distance": 26.91,
+  "xg": 0.0202,
+  "outcome": "BlockedShot",
+  "buildup": "lossOfPossession",
+  "setup": "oppositionOtherAction",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "1.06",
+  "defenders": "3",
+  "open": true,
+  "half": 0,
+  "trackingframe": 49850,
+  "tracked_valid": true,
+  "shooter_xy": [
+   84.27999877929688,
+   51.31999969482422
+  ],
+  "ball_xy": [
+   83.9800033569336,
+   50.779998779296875
+  ],
+  "keeper_xy": [
+   103.72000122070312,
+   35.150001525878906
+  ],
+  "keeper_depth": 1.7207267024502475,
+  "keeper_lane": 0.06141157251123803,
+  "tracked_range": 27.005570536736492,
+  "ball_player_gap": 0.617736385693196
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500000602",
+  "frame": 55535,
+  "team": "DFL-CLU-000008",
+  "shooter": "DFL-OBJ-000270",
+  "distance": 13.94,
+  "xg": 0.0155,
+  "outcome": "ShotWide",
+  "buildup": "crossOpenPlay",
+  "setup": "crossFromOpenPlay",
+  "type": "head",
+  "counter": "false",
+  "pressure": "0.79",
+  "defenders": "1",
+  "open": true,
+  "half": 0,
+  "trackingframe": 55535,
+  "tracked_valid": true,
+  "shooter_xy": [
+   92.04000091552734,
+   28.869998931884766
+  ],
+  "ball_xy": [
+   92.0199966430664,
+   28.739999771118164
+  ],
+  "keeper_xy": [
+   103.58000183105469,
+   32.099998474121094
+  ],
+  "keeper_depth": 2.372003498764328,
+  "keeper_lane": 1.2440056643679922,
+  "tracked_range": 13.938381800926374,
+  "ball_player_gap": 0.1315292846354459
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500000848",
+  "frame": 75078,
+  "team": "DFL-CLU-00000G",
+  "shooter": "DFL-OBJ-0002AU",
+  "distance": 14.5,
+  "xg": 0.0713,
+  "outcome": "ShotWide",
+  "buildup": "crossOpenPlay",
+  "setup": "crossFromOpenPlay",
+  "type": "head",
+  "counter": "false",
+  "pressure": "0.17",
+  "defenders": "2",
+  "open": true,
+  "half": 0,
+  "trackingframe": 75080,
+  "tracked_valid": true,
+  "shooter_xy": [
+   97.97999954223633,
+   21.860000610351562
+  ],
+  "ball_xy": [
+   98.44000005722046,
+   23.939998626708984
+  ],
+  "keeper_xy": [
+   104.06000137329102,
+   32.54999923706055
+  ],
+  "keeper_depth": 1.7280334576447798,
+  "keeper_lane": 0.08789333791792349,
+  "tracked_range": 14.023551319393622,
+  "ball_player_gap": 2.1302563746733574
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500001065",
+  "frame": 115922,
+  "team": "DFL-CLU-000008",
+  "shooter": "DFL-OBJ-00012X",
+  "distance": 27.34,
+  "xg": 0.0188,
+  "outcome": "ShotWide",
+  "buildup": "crossOpenPlay",
+  "setup": "oppositionDefensiveAction",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "0.55",
+  "defenders": "3",
+  "open": true,
+  "half": 1,
+  "trackingframe": 115920,
+  "tracked_valid": true,
+  "shooter_xy": [
+   78.13999938964844,
+   39.41999816894531
+  ],
+  "ball_xy": [
+   78.87000274658203,
+   40.439998626708984
+  ],
+  "keeper_xy": [
+   103.99000549316406,
+   34.40999984741211
+  ],
+  "keeper_depth": 1.0900407234212497,
+  "keeper_lane": 0.2021221685398644,
+  "tracked_range": 27.401387062326915,
+  "ball_player_gap": 1.254314886690107
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500001093",
+  "frame": -1,
+  "team": "DFL-CLU-00000G",
+  "shooter": "DFL-OBJ-0002AU",
+  "distance": 5.28,
+  "xg": 0.0437,
+  "outcome": "ShotWide",
+  "buildup": "crossOpenPlay",
+  "setup": "crossFromOpenPlay",
+  "type": "head",
+  "counter": "true",
+  "pressure": null,
+  "defenders": null,
+  "open": true
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500001126",
+  "frame": 121590,
+  "team": "DFL-CLU-000008",
+  "shooter": "DFL-OBJ-000270",
+  "distance": 11.61,
+  "xg": 0.0258,
+  "outcome": "SavedShot",
+  "buildup": "cornerKick",
+  "setup": "cornerKick",
+  "type": "head",
+  "counter": "false",
+  "pressure": "1.79",
+  "defenders": "4",
+  "open": false,
+  "half": 1,
+  "trackingframe": 121590,
+  "tracked_valid": true,
+  "shooter_xy": [
+   95.81999969482422,
+   41.11000061035156
+  ],
+  "ball_xy": [
+   96.52999877929688,
+   40.459999084472656
+  ],
+  "keeper_xy": [
+   104.43000030517578,
+   35.29999923706055
+  ],
+  "keeper_depth": 1.4194709114517656,
+  "keeper_lane": 0.6787551898402274,
+  "tracked_range": 11.61139588000629,
+  "ball_player_gap": 0.9626009991667973
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500001277",
+  "frame": 136134,
+  "team": "DFL-CLU-00000G",
+  "shooter": "DFL-OBJ-0002AU",
+  "distance": 14.78,
+  "xg": 0.0815,
+  "outcome": "BlockedShot",
+  "buildup": "run",
+  "setup": "otherPassFromOpenPlay",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "1.02",
+  "defenders": "3",
+  "open": true,
+  "half": 1,
+  "trackingframe": 136135,
+  "tracked_valid": true,
+  "shooter_xy": [
+   91.77000045776367,
+   27.439998626708984
+  ],
+  "ball_xy": [
+   92.46000003814697,
+   28.020000457763672
+  ],
+  "keeper_xy": [
+   102.86999893188477,
+   33.189998626708984
+  ],
+  "keeper_depth": 2.2788169682766033,
+  "keeper_lane": 0.2205238424187853,
+  "tracked_range": 14.767075062623386,
+  "ball_player_gap": 0.9013886758529427
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500001279",
+  "frame": 136202,
+  "team": "DFL-CLU-00000G",
+  "shooter": "DFL-OBJ-0027G6",
+  "distance": 8.59,
+  "xg": 0.0544,
+  "outcome": "SavedShot",
+  "buildup": "run",
+  "setup": "oppositionDefensiveAction",
+  "type": "head",
+  "counter": "false",
+  "pressure": "1.33",
+  "defenders": "0",
+  "open": true,
+  "half": 1,
+  "trackingframe": 136200,
+  "tracked_valid": true,
+  "shooter_xy": [
+   101.11000061035156,
+   41.59000015258789
+  ],
+  "ball_xy": [
+   100.92000007629395,
+   41.3700008392334
+  ],
+  "keeper_xy": [
+   101.56000137329102,
+   40.46999931335449
+  ],
+  "keeper_depth": 7.327651852167057,
+  "keeper_lane": 0.11036701785975442,
+  "tracked_range": 8.528786406502945,
+  "ball_player_gap": 0.2906886664777762
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500001292",
+  "frame": 135032,
+  "team": "DFL-CLU-00000G",
+  "shooter": "DFL-OBJ-J017RE",
+  "distance": 9.65,
+  "xg": 0.0466,
+  "outcome": "BlockedShot",
+  "buildup": "cornerKick",
+  "setup": "cornerKick",
+  "type": "head",
+  "counter": "false",
+  "pressure": "2.97",
+  "defenders": "4",
+  "open": false,
+  "half": 1,
+  "trackingframe": 135030,
+  "tracked_valid": true,
+  "shooter_xy": [
+   95.63000106811523,
+   36.43000030517578
+  ],
+  "ball_xy": [
+   96.13000011444092,
+   35.560001373291016
+  ],
+  "keeper_xy": [
+   104.36999893188477,
+   33.959999084472656
+  ],
+  "keeper_depth": 0.6312696880647461,
+  "keeper_lane": 0.19687165427856704,
+  "tracked_range": 9.679968050911947,
+  "ball_player_gap": 1.003442667922401
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500001344",
+  "frame": 142937,
+  "team": "DFL-CLU-000008",
+  "shooter": "DFL-OBJ-002G4A",
+  "distance": 6.5,
+  "xg": 0.2451,
+  "outcome": "ShotWide",
+  "buildup": "cornerKick",
+  "setup": "header",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "0.89",
+  "defenders": "1",
+  "open": false,
+  "half": 1,
+  "trackingframe": 142935,
+  "tracked_valid": true,
+  "shooter_xy": [
+   100.08999633789062,
+   38.68000030517578
+  ],
+  "ball_xy": [
+   99.63999938964844,
+   37.4900016784668
+  ],
+  "keeper_xy": [
+   104.75999450683594,
+   34.66999816894531
+  ],
+  "keeper_depth": 0.7116882626115147,
+  "keeper_lane": 0.31939164798615666,
+  "tracked_range": 6.783106870628892,
+  "ball_player_gap": 1.272239751382007
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500001347",
+  "frame": 143598,
+  "team": "DFL-CLU-00000G",
+  "shooter": "DFL-OBJ-0002AU",
+  "distance": 16.47,
+  "xg": 0.0577,
+  "outcome": "ShotWide",
+  "buildup": "run",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.47",
+  "defenders": "0",
+  "open": true,
+  "half": 1,
+  "trackingframe": 143600,
+  "tracked_valid": true,
+  "shooter_xy": [
+   96.31000137329102,
+   20.549999237060547
+  ],
+  "ball_xy": [
+   97.53000020980835,
+   22.619998931884766
+  ],
+  "keeper_xy": [
+   102.52000045776367,
+   30.080001831054688
+  ],
+  "keeper_depth": 4.638618692458672,
+  "keeper_lane": 0.04426276240818017,
+  "tracked_range": 16.01307580245831,
+  "ball_player_gap": 2.4027683820285315
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500001392",
+  "frame": 147027,
+  "team": "DFL-CLU-00000G",
+  "shooter": "DFL-OBJ-0000RP",
+  "distance": 14.86,
+  "xg": 0.1118,
+  "outcome": "ShotWide",
+  "buildup": "lossOfPossession",
+  "setup": "oppositionMisplacedPass",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.84",
+  "defenders": "2",
+  "open": true,
+  "half": 1,
+  "trackingframe": 147025,
+  "tracked_valid": true,
+  "shooter_xy": [
+   91.63999938964844,
+   40.670000076293945
+  ],
+  "ball_xy": [
+   91.28999996185303,
+   39.81999969482422
+  ],
+  "keeper_xy": [
+   101.66999816894531,
+   35.58000183105469
+  ],
+  "keeper_depth": 3.685826634686409,
+  "keeper_lane": 0.07381815555909226,
+  "tracked_range": 14.932465212628333,
+  "ball_player_gap": 0.9192389504126743
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500001548",
+  "frame": -1,
+  "team": "DFL-CLU-00000G",
+  "shooter": "DFL-OBJ-0002AU",
+  "distance": 12.77,
+  "xg": 0.4215,
+  "outcome": "SavedShot",
+  "buildup": "run",
+  "setup": "teammateAction",
+  "type": "leftLeg",
+  "counter": "true",
+  "pressure": null,
+  "defenders": null,
+  "open": true
+ },
+ {
+  "match": "DFL-MAT-J03WMX",
+  "id": "18226500001554",
+  "frame": 164857,
+  "team": "DFL-CLU-00000G",
+  "shooter": "DFL-OBJ-002GCR",
+  "distance": 19.39,
+  "xg": 0.0498,
+  "outcome": "SuccessfulShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.97",
+  "defenders": "3",
+  "open": true,
+  "half": 1,
+  "trackingframe": 164855,
+  "tracked_valid": true,
+  "shooter_xy": [
+   87.8499984741211,
+   43.560001373291016
+  ],
+  "ball_xy": [
+   87.63999938964844,
+   42.989999771118164
+  ],
+  "keeper_xy": [
+   102.97000122070312,
+   34.54999923706055
+  ],
+  "keeper_depth": 2.1031866785223765,
+  "keeper_lane": 0.5079971417342817,
+  "tracked_range": 19.634565913077246,
+  "ball_player_gap": 0.6074548888262993
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900000020",
+  "frame": 11308,
+  "team": "DFL-CLU-00000B",
+  "shooter": "DFL-OBJ-J013O2",
+  "distance": 16.15,
+  "xg": 0.0354,
+  "outcome": "BlockedShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "1.35",
+  "defenders": "2",
+  "open": true,
+  "half": 0,
+  "trackingframe": 11310,
+  "tracked_valid": true,
+  "shooter_xy": [
+   90.36000061035156,
+   40.540000915527344
+  ],
+  "ball_xy": [
+   92.34000015258789,
+   39.040000915527344
+  ],
+  "keeper_xy": [
+   102.13000106811523,
+   35.209999084472656
+  ],
+  "keeper_depth": 3.114641496776854,
+  "keeper_lane": 0.06582169609683539,
+  "tracked_range": 16.034375388645643,
+  "ball_player_gap": 2.484028620458321
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900000023",
+  "frame": 11386,
+  "team": "DFL-CLU-00000B",
+  "shooter": "DFL-OBJ-002G02",
+  "distance": 14.45,
+  "xg": 0.0426,
+  "outcome": "BlockedShot",
+  "buildup": "passOpenPlay",
+  "setup": "oppositionDefensiveAction",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.88",
+  "defenders": "2",
+  "open": true,
+  "half": 0,
+  "trackingframe": 11385,
+  "tracked_valid": true,
+  "shooter_xy": [
+   94.77000045776367,
+   23.73999786376953
+  ],
+  "ball_xy": [
+   96.01000022888184,
+   24.25
+  ],
+  "keeper_xy": [
+   103.5999984741211,
+   31.65999984741211
+  ],
+  "keeper_depth": 2.7268305753336817,
+  "keeper_lane": 0.6608063537123882,
+  "tracked_range": 14.488634665475187,
+  "ball_player_gap": 1.340783954010765
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900000027",
+  "frame": 12729,
+  "team": "DFL-CLU-00000B",
+  "shooter": "DFL-OBJ-J013O2",
+  "distance": 11.28,
+  "xg": 0.0785,
+  "outcome": "BlockedShot",
+  "buildup": "cornerKick",
+  "setup": "cornerKick",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "1.00",
+  "defenders": "3",
+  "open": false,
+  "half": 0,
+  "trackingframe": 12730,
+  "tracked_valid": true,
+  "shooter_xy": [
+   95.29999923706055,
+   39.71999931335449
+  ],
+  "ball_xy": [
+   96.10000038146973,
+   38.06999969482422
+  ],
+  "keeper_xy": [
+   104.88999938964844,
+   34.2599983215332
+  ],
+  "keeper_depth": 0.2823105762769067,
+  "keeper_lane": 0.16808394403313137,
+  "tracked_range": 11.260923893970771,
+  "ball_player_gap": 1.8337122381131792
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900000033",
+  "frame": 12930,
+  "team": "DFL-CLU-00000B",
+  "shooter": "DFL-OBJ-002G8H",
+  "distance": 22.83,
+  "xg": 0.0239,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.64",
+  "defenders": "1",
+  "open": true,
+  "half": 0,
+  "trackingframe": 12930,
+  "tracked_valid": true,
+  "shooter_xy": [
+   87.81000137329102,
+   18.979999542236328
+  ],
+  "ball_xy": [
+   87.95999908447266,
+   18.950000762939453
+  ],
+  "keeper_xy": [
+   103.2599983215332,
+   31.799999237060547
+  ],
+  "keeper_depth": 2.804925881017437,
+  "keeper_lane": 0.5118022084739179,
+  "tracked_range": 22.827537461090227,
+  "ball_player_gap": 0.15296810163898059
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900000272",
+  "frame": 37079,
+  "team": "DFL-CLU-00000S",
+  "shooter": "DFL-OBJ-0027LO",
+  "distance": 7.9,
+  "xg": 0.8438,
+  "outcome": "SuccessfulShot",
+  "buildup": "crossOpenPlay",
+  "setup": "crossFromOpenPlay",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "0.68",
+  "defenders": "1",
+  "open": true,
+  "half": 0,
+  "trackingframe": 37080,
+  "tracked_valid": true,
+  "shooter_xy": [
+   97.77000427246094,
+   36.61000061035156
+  ],
+  "ball_xy": [
+   98.86000061035156,
+   37.02000045776367
+  ],
+  "keeper_xy": [
+   102.11000061035156,
+   33.369998931884766
+  ],
+  "keeper_depth": 2.9578704870218164,
+  "keeper_lane": 1.5738675553050283,
+  "tracked_range": 7.68667297380789,
+  "ball_player_gap": 1.1645565213818205
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900000281",
+  "frame": 39325,
+  "team": "DFL-CLU-00000S",
+  "shooter": "DFL-OBJ-000199",
+  "distance": 24.84,
+  "xg": 0.0405,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "0.32",
+  "defenders": "1",
+  "open": true,
+  "half": 0,
+  "trackingframe": 39325,
+  "tracked_valid": true,
+  "shooter_xy": [
+   84.27999877929688,
+   47.70000076293945
+  ],
+  "ball_xy": [
+   84.37000274658203,
+   47.81999969482422
+  ],
+  "keeper_xy": [
+   102.77000427246094,
+   36.59000015258789
+  ],
+  "keeper_depth": 3.4177451243835852,
+  "keeper_lane": 0.9305227044861806,
+  "tracked_range": 24.83965522084557,
+  "ball_player_gap": 0.15000152592741214
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900000325",
+  "frame": 44049,
+  "team": "DFL-CLU-00000B",
+  "shooter": "DFL-OBJ-002G02",
+  "distance": 14.2,
+  "xg": 0.0448,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "1.40",
+  "defenders": "4",
+  "open": true,
+  "half": 0,
+  "trackingframe": 44050,
+  "tracked_valid": true,
+  "shooter_xy": [
+   90.88999938964844,
+   35.29999923706055
+  ],
+  "ball_xy": [
+   92.42000007629395,
+   34.86000061035156
+  ],
+  "keeper_xy": [
+   103.66999816894531,
+   34.41999816894531
+  ],
+  "keeper_depth": 1.3947413138378875,
+  "keeper_lane": 0.29620634923167527,
+  "tracked_range": 14.1697605922076,
+  "ball_player_gap": 1.5920115868427331
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900000380",
+  "frame": 50200,
+  "team": "DFL-CLU-00000B",
+  "shooter": "DFL-OBJ-J013O2",
+  "distance": 20.62,
+  "xg": 0.0593,
+  "outcome": "SavedShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.04",
+  "defenders": "2",
+  "open": true,
+  "half": 0,
+  "trackingframe": 50200,
+  "tracked_valid": true,
+  "shooter_xy": [
+   85.11999893188477,
+   28.529998779296875
+  ],
+  "ball_xy": [
+   86.20999908447266,
+   28.270000457763672
+  ],
+  "keeper_xy": [
+   103.2599983215332,
+   32.83000183105469
+  ],
+  "keeper_depth": 2.096783621741322,
+  "keeper_lane": 0.6664668357742555,
+  "tracked_range": 20.61881072765247,
+  "ball_player_gap": 1.1205799658398805
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900000439",
+  "frame": 55429,
+  "team": "DFL-CLU-00000S",
+  "shooter": "DFL-OBJ-0000YV",
+  "distance": 10.5,
+  "xg": 0.012,
+  "outcome": "ShotWide",
+  "buildup": "throwIn",
+  "setup": "throwIn",
+  "type": "head",
+  "counter": "false",
+  "pressure": "1.68",
+  "defenders": "3",
+  "open": false,
+  "half": 0,
+  "trackingframe": 55430,
+  "tracked_valid": true,
+  "shooter_xy": [
+   97.24000549316406,
+   40.98999786376953
+  ],
+  "ball_xy": [
+   98.2300033569336,
+   39.66999816894531
+  ],
+  "keeper_xy": [
+   103.08000183105469,
+   35.66999816894531
+  ],
+  "keeper_depth": 2.5446584943827038,
+  "keeper_lane": 0.04419815512382523,
+  "tracked_range": 10.444021489906392,
+  "ball_player_gap": 1.6499984741217992
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900000449",
+  "frame": 56924,
+  "team": "DFL-CLU-00000S",
+  "shooter": "DFL-OBJ-0027FG",
+  "distance": 14.58,
+  "xg": 0.1869,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "leftLeg",
+  "counter": "true",
+  "pressure": "0.68",
+  "defenders": "1",
+  "open": true,
+  "half": 0,
+  "trackingframe": 56925,
+  "tracked_valid": true,
+  "shooter_xy": [
+   96.81999969482422,
+   45.83000183105469
+  ],
+  "ball_xy": [
+   97.69999694824219,
+   44.779998779296875
+  ],
+  "keeper_xy": [
+   101.99000549316406,
+   39.459999084472656
+  ],
+  "keeper_depth": 6.234713861407335,
+  "keeper_lane": 0.6295458578692862,
+  "tracked_range": 14.382675283667956,
+  "ball_player_gap": 1.370000574716627
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900000478",
+  "frame": 60429,
+  "team": "DFL-CLU-00000S",
+  "shooter": "DFL-OBJ-0027FG",
+  "distance": 11.29,
+  "xg": 0.1542,
+  "outcome": "SuccessfulShot",
+  "buildup": "cornerKick",
+  "setup": "cornerKick",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.61",
+  "defenders": "2",
+  "open": false,
+  "half": 0,
+  "trackingframe": 60430,
+  "tracked_valid": true,
+  "shooter_xy": [
+   95.72999572753906,
+   27.950000762939453
+  ],
+  "ball_xy": [
+   97.37000274658203,
+   28.68000030517578
+  ],
+  "keeper_xy": [
+   103.8800048828125,
+   32.84000015258789
+  ],
+  "keeper_depth": 1.6124480483165835,
+  "keeper_lane": 0.3592942161753193,
+  "tracked_range": 11.069574064970938,
+  "ball_player_gap": 1.7951385334217114
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900000500",
+  "frame": 63467,
+  "team": "DFL-CLU-00000B",
+  "shooter": "DFL-OBJ-002GBK",
+  "distance": 24.62,
+  "xg": 0.0199,
+  "outcome": "SavedShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "true",
+  "pressure": "0.55",
+  "defenders": "2",
+  "open": true,
+  "half": 0,
+  "trackingframe": 63465,
+  "tracked_valid": true,
+  "shooter_xy": [
+   86.77999877929688,
+   50.75
+  ],
+  "ball_xy": [
+   86.60000038146973,
+   50.04999923706055
+  ],
+  "keeper_xy": [
+   103.59000015258789,
+   35.08000183105469
+  ],
+  "keeper_depth": 1.776092206160381,
+  "keeper_lane": 0.15919047462035954,
+  "tracked_range": 24.749362506586372,
+  "ball_player_gap": 0.72277277988048
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900000623",
+  "frame": 73655,
+  "team": "DFL-CLU-00000S",
+  "shooter": "DFL-OBJ-0028NB",
+  "distance": 26.52,
+  "xg": 0.019,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.82",
+  "defenders": "0",
+  "open": true,
+  "half": 0,
+  "trackingframe": 73655,
+  "tracked_valid": true,
+  "shooter_xy": [
+   83.5999984741211,
+   49.65999984741211
+  ],
+  "ball_xy": [
+   83.4800033569336,
+   49.40999984741211
+  ],
+  "keeper_xy": [
+   103.38999938964844,
+   35.72999954223633
+  ],
+  "keeper_depth": 2.363260540327771,
+  "keeper_lane": 0.4453373662272443,
+  "tracked_range": 26.517836648726963,
+  "ball_player_gap": 0.2773063795675135
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900000659",
+  "frame": 77429,
+  "team": "DFL-CLU-00000S",
+  "shooter": "DFL-OBJ-0000YV",
+  "distance": 24.21,
+  "xg": 0.0379,
+  "outcome": "SavedShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "0.32",
+  "defenders": "1",
+  "open": true,
+  "half": 0,
+  "trackingframe": 77430,
+  "tracked_valid": true,
+  "shooter_xy": [
+   81.8499984741211,
+   41.189998626708984
+  ],
+  "ball_xy": [
+   83.58999633789062,
+   41.66999816894531
+  ],
+  "keeper_xy": [
+   102.44000244140625,
+   35.220001220703125
+  ],
+  "keeper_depth": 2.835840347855125,
+  "keeper_lane": 0.4057882669603002,
+  "tracked_range": 24.240846744704953,
+  "ball_player_gap": 1.804990893735926
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900000769",
+  "frame": 109305,
+  "team": "DFL-CLU-00000B",
+  "shooter": "DFL-OBJ-002G02",
+  "distance": 12.99,
+  "xg": 0.0358,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "oppositionDefensiveAction",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.71",
+  "defenders": "1",
+  "open": true,
+  "half": 1,
+  "trackingframe": 109305,
+  "tracked_valid": true,
+  "shooter_xy": [
+   103.1500015258789,
+   21.139999389648438
+  ],
+  "ball_xy": [
+   103.87000000476837,
+   22.520000457763672
+  ],
+  "keeper_xy": [
+   104.25,
+   30.520000457763672
+  ],
+  "keeper_depth": 3.5599012365464655,
+  "keeper_lane": 0.24683737551672616,
+  "tracked_range": 12.992386618804604,
+  "ball_player_gap": 1.5565348558905874
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900000899",
+  "frame": 125121,
+  "team": "DFL-CLU-00000B",
+  "shooter": "DFL-OBJ-002GOI",
+  "distance": 10.47,
+  "xg": 0.2279,
+  "outcome": "ShotWoodWork",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.63",
+  "defenders": "1",
+  "open": true,
+  "half": 1,
+  "trackingframe": 125120,
+  "tracked_valid": true,
+  "shooter_xy": [
+   98.43000030517578,
+   25.270000457763672
+  ],
+  "ball_xy": [
+   99.23999977111816,
+   25.81999969482422
+  ],
+  "keeper_xy": [
+   102.95999908447266,
+   30.59000015258789
+  ],
+  "keeper_depth": 3.9736258876123465,
+  "keeper_lane": 0.4205093258474137,
+  "tracked_range": 10.926014277742677,
+  "ball_player_gap": 0.979080331532673
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900000951",
+  "frame": 130730,
+  "team": "DFL-CLU-00000B",
+  "shooter": "DFL-OBJ-0002LI",
+  "distance": 11.47,
+  "xg": 0.1041,
+  "outcome": "BlockedShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "0.96",
+  "defenders": "1",
+  "open": true,
+  "half": 1,
+  "trackingframe": 130730,
+  "tracked_valid": true,
+  "shooter_xy": [
+   98.3499984741211,
+   43.34000015258789
+  ],
+  "ball_xy": [
+   99.86999988555908,
+   42.85000038146973
+  ],
+  "keeper_xy": [
+   103.63000106811523,
+   36.84000015258789
+  ],
+  "keeper_depth": 3.1531726784406593,
+  "keeper_lane": 0.5311765808505022,
+  "tracked_range": 11.465518878120326,
+  "ball_player_gap": 1.5970297638019555
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900001121",
+  "frame": 151114,
+  "team": "DFL-CLU-00000S",
+  "shooter": "DFL-OBJ-0000YV",
+  "distance": 11.34,
+  "xg": 0.2427,
+  "outcome": "BlockedShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "leftLeg",
+  "counter": "true",
+  "pressure": "0.34",
+  "defenders": "1",
+  "open": true,
+  "half": 1,
+  "trackingframe": 151115,
+  "tracked_valid": true,
+  "shooter_xy": [
+   94.45999908447266,
+   30.440000534057617
+  ],
+  "ball_xy": [
+   95.58999633789062,
+   30.459999084472656
+  ],
+  "keeper_xy": [
+   103.02999877929688,
+   31.829999923706055
+  ],
+  "keeper_depth": 2.9308369351923234,
+  "keeper_lane": 1.4254944479059009,
+  "tracked_range": 11.124981595347801,
+  "ball_player_gap": 1.1301742054881876
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900001209",
+  "frame": 160467,
+  "team": "DFL-CLU-00000S",
+  "shooter": "DFL-OBJ-000172",
+  "distance": 18.57,
+  "xg": 0.1896,
+  "outcome": "SuccessfulShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "0.06",
+  "defenders": "0",
+  "open": true,
+  "half": 1,
+  "trackingframe": 160465,
+  "tracked_valid": true,
+  "shooter_xy": [
+   88.72999572753906,
+   43.66999816894531
+  ],
+  "ball_xy": [
+   89.66000366210938,
+   44.0099983215332
+  ],
+  "keeper_xy": [
+   99.0999984741211,
+   37.56999969482422
+  ],
+  "keeper_depth": 6.8960072379905775,
+  "keeper_lane": 0.054468214600953274,
+  "tracked_range": 18.92675100521225,
+  "ball_player_gap": 0.9902095041573412
+ },
+ {
+  "match": "DFL-MAT-J03WN1",
+  "id": "18226900001233",
+  "frame": 166628,
+  "team": "DFL-CLU-00000S",
+  "shooter": "DFL-OBJ-J01AQV",
+  "distance": 17.56,
+  "xg": 0.0679,
+  "outcome": "SavedShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "true",
+  "pressure": "0.74",
+  "defenders": "1",
+  "open": true,
+  "half": 1,
+  "trackingframe": 166630,
+  "tracked_valid": true,
+  "shooter_xy": [
+   93.04000091552734,
+   21.65999984741211
+  ],
+  "ball_xy": [
+   94.88999938964844,
+   22.579999923706055
+  ],
+  "keeper_xy": [
+   102.1199951171875,
+   30.030000686645508
+  ],
+  "keeper_depth": 4.904622582121787,
+  "keeper_lane": 0.6949124156350339,
+  "tracked_range": 17.184795077813874,
+  "ball_player_gap": 2.066130318888729
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000016",
+  "frame": 12004,
+  "team": "DFL-CLU-000011",
+  "shooter": "DFL-OBJ-002G2Y",
+  "distance": 9.35,
+  "xg": 0.0325,
+  "outcome": "SavedShot",
+  "buildup": "freeKick",
+  "setup": "freeKick",
+  "type": "head",
+  "counter": "false",
+  "pressure": "0.95",
+  "defenders": "2",
+  "open": false,
+  "half": 0,
+  "trackingframe": 12005,
+  "tracked_valid": true,
+  "shooter_xy": [
+   99.72000122070312,
+   41.760000228881836
+  ],
+  "ball_xy": [
+   100.94999980926514,
+   40.36000061035156
+  ],
+  "keeper_xy": [
+   104.22999954223633,
+   35.43000030517578
+  ],
+  "keeper_depth": 1.6241310223498262,
+  "keeper_lane": 0.16782496539140815,
+  "tracked_range": 9.38594644463853,
+  "ball_player_gap": 1.8635706210791831
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000022",
+  "frame": 12894,
+  "team": "DFL-CLU-000011",
+  "shooter": "DFL-OBJ-002GEE",
+  "distance": 9.53,
+  "xg": 0.0897,
+  "outcome": "BlockedShot",
+  "buildup": "cornerKick",
+  "setup": "teammateAction",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "1.51",
+  "defenders": "3",
+  "open": false,
+  "half": 0,
+  "trackingframe": 12895,
+  "tracked_valid": true,
+  "shooter_xy": [
+   96.47999954223633,
+   38.329999923706055
+  ],
+  "ball_xy": [
+   98.07000017166138,
+   38.04999923706055
+  ],
+  "keeper_xy": [
+   104.3499984741211,
+   34.86000061035156
+  ],
+  "keeper_depth": 1.078008828094634,
+  "keeper_lane": 0.4721799195075465,
+  "tracked_range": 9.557159993407435,
+  "ball_player_gap": 1.6144665949142483
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000067",
+  "frame": 18045,
+  "team": "DFL-CLU-000011",
+  "shooter": "DFL-OBJ-002GAB",
+  "distance": 18.31,
+  "xg": 0.1467,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.50",
+  "defenders": "1",
+  "open": true,
+  "half": 0,
+  "trackingframe": 18045,
+  "tracked_valid": true,
+  "shooter_xy": [
+   88.83000183105469,
+   25.40999984741211
+  ],
+  "ball_xy": [
+   89.32999992370605,
+   24.689998626708984
+  ],
+  "keeper_xy": [
+   98.9000015258789,
+   30.740001678466797
+  ],
+  "keeper_depth": 6.916470952782132,
+  "keeper_lane": 0.017213471874533044,
+  "tracked_range": 18.310023031256808,
+  "ball_player_gap": 0.8765841947405824
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000090",
+  "frame": -1,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-002GM1",
+  "distance": 10.7,
+  "xg": 0.0763,
+  "outcome": "ShotWide",
+  "buildup": "crossOpenPlay",
+  "setup": "crossFromOpenPlay",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": null,
+  "defenders": null,
+  "open": true
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000117",
+  "frame": 24465,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-002GM1",
+  "distance": 23.23,
+  "xg": 0.0246,
+  "outcome": "SavedShot",
+  "buildup": "run",
+  "setup": "freeKick",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.79",
+  "defenders": "2",
+  "open": true,
+  "half": 0,
+  "trackingframe": 24465,
+  "tracked_valid": true,
+  "shooter_xy": [
+   86.61000061035156,
+   48.189998626708984
+  ],
+  "ball_xy": [
+   86.06999969482422,
+   47.36000061035156
+  ],
+  "keeper_xy": [
+   103.4000015258789,
+   35.54999923706055
+  ],
+  "keeper_depth": 2.227665314197379,
+  "keeper_lane": 0.24971866020307554,
+  "tracked_range": 23.228175532686006,
+  "ball_player_gap": 0.9902008361578093
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000253",
+  "frame": 36340,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-002GM1",
+  "distance": 8.04,
+  "xg": 0.0607,
+  "outcome": "OtherShot",
+  "buildup": "crossOpenPlay",
+  "setup": "crossFromOpenPlay",
+  "type": "head",
+  "counter": "false",
+  "pressure": "1.07",
+  "defenders": "2",
+  "open": true,
+  "half": 0,
+  "trackingframe": 36340,
+  "tracked_valid": true,
+  "shooter_xy": [
+   98.08999633789062,
+   38.11000061035156
+  ],
+  "ball_xy": [
+   98.61000061035156,
+   37.34000015258789
+  ],
+  "keeper_xy": [
+   103.77000427246094,
+   35.650001525878906
+  ],
+  "keeper_depth": 2.058007416207985,
+  "keeper_lane": 0.789340719996445,
+  "tracked_range": 8.039916394307543,
+  "ball_player_gap": 0.9291421572256278
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000298",
+  "frame": 40773,
+  "team": "DFL-CLU-000011",
+  "shooter": "DFL-OBJ-0027XP",
+  "distance": 14.12,
+  "xg": 0.066,
+  "outcome": "OtherShot",
+  "buildup": "crossOpenPlay",
+  "setup": "crossFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "1.04",
+  "defenders": "2",
+  "open": true,
+  "half": 0,
+  "trackingframe": 40775,
+  "tracked_valid": true,
+  "shooter_xy": [
+   91.11999893188477,
+   31.720001220703125
+  ],
+  "ball_xy": [
+   93.27999973297119,
+   31.84000015258789
+  ],
+  "keeper_xy": [
+   104.0,
+   33.45000076293945
+  ],
+  "keeper_depth": 1.141270853376701,
+  "keeper_lane": 0.38063307871949575,
+  "tracked_range": 14.066016638852497,
+  "ball_player_gap": 2.1633315058833413
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000400",
+  "frame": -1,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-00003X",
+  "distance": 18.45,
+  "xg": 0.0394,
+  "outcome": "BlockedShot",
+  "buildup": "lossOfPossession",
+  "setup": "teammateAction",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": null,
+  "defenders": null,
+  "open": true
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000402",
+  "frame": 50397,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-00003X",
+  "distance": 24.36,
+  "xg": 0.0192,
+  "outcome": "BlockedShot",
+  "buildup": "lossOfPossession",
+  "setup": "oppositionDefensiveAction",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.98",
+  "defenders": "2",
+  "open": true,
+  "half": 0,
+  "trackingframe": 50395,
+  "tracked_valid": true,
+  "shooter_xy": [
+   84.80000305175781,
+   47.720001220703125
+  ],
+  "ball_xy": [
+   84.44999694824219,
+   46.470001220703125
+  ],
+  "keeper_xy": [
+   103.1199951171875,
+   35.560001373291016
+  ],
+  "keeper_depth": 2.4429536721085596,
+  "keeper_lane": 0.23417822393845295,
+  "tracked_range": 24.41881058129345,
+  "ball_player_gap": 1.2980771442784864
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000445",
+  "frame": 53905,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-002FXT",
+  "distance": 18.06,
+  "xg": 0.1649,
+  "outcome": "SavedShot",
+  "buildup": "lossOfPossession",
+  "setup": "oppositionMisplacedPass",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "0.29",
+  "defenders": "0",
+  "open": true,
+  "half": 0,
+  "trackingframe": 53905,
+  "tracked_valid": true,
+  "shooter_xy": [
+   87.27999877929688,
+   30.510000228881836
+  ],
+  "ball_xy": [
+   88.26000213623047,
+   30.959999084472656
+  ],
+  "keeper_xy": [
+   101.22999572753906,
+   33.630001068115234
+  ],
+  "keeper_depth": 3.788117134404583,
+  "keeper_lane": 0.36549176816568235,
+  "tracked_range": 18.06041366259713,
+  "ball_player_gap": 1.078380985382328
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000452",
+  "frame": -1,
+  "team": "DFL-CLU-000011",
+  "shooter": "DFL-OBJ-002G2Y",
+  "distance": 10.32,
+  "xg": 0.029,
+  "outcome": "ShotWide",
+  "buildup": "crossOpenPlay",
+  "setup": "crossFromOpenPlay",
+  "type": "head",
+  "counter": "false",
+  "pressure": null,
+  "defenders": null,
+  "open": true
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000478",
+  "frame": 57180,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-00003X",
+  "distance": 20.69,
+  "xg": 0.0279,
+  "outcome": "BlockedShot",
+  "buildup": "run",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "true",
+  "pressure": "0.74",
+  "defenders": "1",
+  "open": true,
+  "half": 0,
+  "trackingframe": 57180,
+  "tracked_valid": true,
+  "shooter_xy": [
+   91.66999816894531,
+   18.18000030517578
+  ],
+  "ball_xy": [
+   92.44000244140625,
+   17.969999313354492
+  ],
+  "keeper_xy": [
+   102.77000427246094,
+   31.079999923706055
+  ],
+  "keeper_depth": 3.674136822493022,
+  "keeper_lane": 0.17619929086407385,
+  "tracked_range": 20.68722647336176,
+  "ball_player_gap": 0.7981271804505988
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000487",
+  "frame": 58522,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-J014UG",
+  "distance": 9.91,
+  "xg": 0.0864,
+  "outcome": "ShotWide",
+  "buildup": "cornerKick",
+  "setup": "cornerKick",
+  "type": "head",
+  "counter": "false",
+  "pressure": "1.02",
+  "defenders": "1",
+  "open": false,
+  "half": 0,
+  "trackingframe": 58520,
+  "tracked_valid": true,
+  "shooter_xy": [
+   95.27999877929688,
+   31.850000381469727
+  ],
+  "ball_xy": [
+   95.91999816894531,
+   30.700000762939453
+  ],
+  "keeper_xy": [
+   103.79000091552734,
+   33.47999954223633
+  ],
+  "keeper_depth": 1.3170035157504685,
+  "keeper_lane": 0.2464009204973295,
+  "tracked_range": 9.954944605076944,
+  "ball_player_gap": 1.316092071767833
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000533",
+  "frame": 64412,
+  "team": "DFL-CLU-000011",
+  "shooter": "DFL-OBJ-002G2Y",
+  "distance": 18.87,
+  "xg": 0.0368,
+  "outcome": "SavedShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "0.96",
+  "defenders": "2",
+  "open": true,
+  "half": 0,
+  "trackingframe": 64410,
+  "tracked_valid": true,
+  "shooter_xy": [
+   87.43999862670898,
+   27.23999786376953
+  ],
+  "ball_xy": [
+   86.89999961853027,
+   27.93000030517578
+  ],
+  "keeper_xy": [
+   103.34000015258789,
+   33.0099983215332
+  ],
+  "keeper_depth": 1.9327966309923301,
+  "keeper_lane": 0.3275269091990748,
+  "tracked_range": 18.816250346756732,
+  "ball_player_gap": 0.8761862233455723
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000570",
+  "frame": 67771,
+  "team": "DFL-CLU-000011",
+  "shooter": "DFL-OBJ-002G2Y",
+  "distance": 11.05,
+  "xg": 0.0119,
+  "outcome": "ShotWide",
+  "buildup": "crossOpenPlay",
+  "setup": "crossFromOpenPlay",
+  "type": "head",
+  "counter": "false",
+  "pressure": "1.91",
+  "defenders": "3",
+  "open": true,
+  "half": 0,
+  "trackingframe": 67770,
+  "tracked_valid": true,
+  "shooter_xy": [
+   94.81999969482422,
+   30.0
+  ],
+  "ball_xy": [
+   95.32999992370605,
+   30.529998779296875
+  ],
+  "keeper_xy": [
+   104.5,
+   33.91999816894531
+  ],
+  "keeper_depth": 0.5063598453393622,
+  "keeper_lane": 0.10839442218508999,
+  "tracked_range": 10.937659997155652,
+  "ball_player_gap": 0.7355263010360015
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000606",
+  "frame": 70042,
+  "team": "DFL-CLU-000011",
+  "shooter": "DFL-OBJ-0027B0",
+  "distance": 27.82,
+  "xg": 0.0152,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.57",
+  "defenders": "1",
+  "open": true,
+  "half": 0,
+  "trackingframe": 70040,
+  "tracked_valid": true,
+  "shooter_xy": [
+   77.51000022888184,
+   29.270000457763672
+  ],
+  "ball_xy": [
+   77.85000038146973,
+   28.779998779296875
+  ],
+  "keeper_xy": [
+   102.2400016784668,
+   32.70000076293945
+  ],
+  "keeper_depth": 3.050834107457189,
+  "keeper_lane": 0.8131576959201227,
+  "tracked_range": 27.893959616476693,
+  "ball_player_gap": 0.5964073680464277
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000646",
+  "frame": -1,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-0000F8",
+  "distance": 13.48,
+  "xg": 0.2664,
+  "outcome": "SavedShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": null,
+  "defenders": null,
+  "open": true
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000680",
+  "frame": 77367,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-00003X",
+  "distance": 11.01,
+  "xg": 0.022,
+  "outcome": "SavedShot",
+  "buildup": "crossOpenPlay",
+  "setup": "crossFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.89",
+  "defenders": "1",
+  "open": true,
+  "half": 0,
+  "trackingframe": 77365,
+  "tracked_valid": true,
+  "shooter_xy": [
+   96.0999984741211,
+   40.25
+  ],
+  "ball_xy": [
+   96.79000091552734,
+   39.779998779296875
+  ],
+  "keeper_xy": [
+   102.79000091552734,
+   35.7599983215332
+  ],
+  "keeper_depth": 2.825188497281141,
+  "keeper_lane": 0.17024730516061315,
+  "tracked_range": 10.87531733608941,
+  "ball_player_gap": 0.8348679635780817
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000853",
+  "frame": 111934,
+  "team": "DFL-CLU-000011",
+  "shooter": "DFL-OBJ-002651",
+  "distance": 33.66,
+  "xg": 0.016,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "0.17",
+  "defenders": "1",
+  "open": true,
+  "half": 1,
+  "trackingframe": 111935,
+  "tracked_valid": true,
+  "shooter_xy": [
+   71.6500015258789,
+   37.95000076293945
+  ],
+  "ball_xy": [
+   73.14999961853027,
+   38.65999984741211
+  ],
+  "keeper_xy": [
+   102.66999816894531,
+   34.18000030517578
+  ],
+  "keeper_depth": 2.336944295994573,
+  "keeper_lane": 0.09530087108177715,
+  "tracked_range": 33.5831044463001,
+  "ball_player_gap": 1.6595460156047948
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000915",
+  "frame": 116578,
+  "team": "DFL-CLU-000011",
+  "shooter": "DFL-OBJ-002G2Y",
+  "distance": 21.59,
+  "xg": 0.0363,
+  "outcome": "BlockedShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.98",
+  "defenders": "1",
+  "open": true,
+  "half": 1,
+  "trackingframe": 116580,
+  "tracked_valid": true,
+  "shooter_xy": [
+   85.47000122070312,
+   24.779998779296875
+  ],
+  "ball_xy": [
+   86.60000038146973,
+   24.439998626708984
+  ],
+  "keeper_xy": [
+   103.33000183105469,
+   33.189998626708984
+  ],
+  "keeper_depth": 1.8560700711487235,
+  "keeper_lane": 0.01953702775155759,
+  "tracked_range": 21.596973742381234,
+  "ball_player_gap": 1.1800416124412787
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100000968",
+  "frame": 120925,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-00003X",
+  "distance": 13.56,
+  "xg": 0.0844,
+  "outcome": "SuccessfulShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "true",
+  "pressure": "0.87",
+  "defenders": "2",
+  "open": true,
+  "half": 1,
+  "trackingframe": 120925,
+  "tracked_valid": true,
+  "shooter_xy": [
+   95.55999755859375,
+   24.260000228881836
+  ],
+  "ball_xy": [
+   96.33000183105469,
+   23.600000381469727
+  ],
+  "keeper_xy": [
+   103.08999633789062,
+   31.450000762939453
+  ],
+  "keeper_depth": 3.1860022125354206,
+  "keeper_lane": 0.4031684229572087,
+  "tracked_range": 13.563968506124521,
+  "ball_player_gap": 1.0141530348976457
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100001006",
+  "frame": 131343,
+  "team": "DFL-CLU-000011",
+  "shooter": "DFL-OBJ-002GAB",
+  "distance": 27.58,
+  "xg": 0.0227,
+  "outcome": "BlockedShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "1.33",
+  "defenders": "1",
+  "open": true,
+  "half": 1,
+  "trackingframe": 131345,
+  "tracked_valid": true,
+  "shooter_xy": [
+   78.27000045776367,
+   28.349998474121094
+  ],
+  "ball_xy": [
+   80.02000045776367,
+   26.779998779296875
+  ],
+  "keeper_xy": [
+   101.18000030517578,
+   33.40999984741211
+  ],
+  "keeper_depth": 3.865294018378273,
+  "keeper_lane": 0.21274421076328068,
+  "tracked_range": 27.320603814161725,
+  "ball_player_gap": 2.351042118242066
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100001062",
+  "frame": 136922,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-J0130T",
+  "distance": 23.96,
+  "xg": 0.0152,
+  "outcome": "SavedShot",
+  "buildup": "lossOfPossession",
+  "setup": "oppositionMisplacedPass",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "0.69",
+  "defenders": "2",
+  "open": true,
+  "half": 1,
+  "trackingframe": 136920,
+  "tracked_valid": true,
+  "shooter_xy": [
+   86.19999694824219,
+   19.040000915527344
+  ],
+  "ball_xy": [
+   85.88999938964844,
+   19.670000076293945
+  ],
+  "keeper_xy": [
+   103.02000427246094,
+   32.380001068115234
+  ],
+  "keeper_depth": 2.5582766895667723,
+  "keeper_lane": 0.034764656963061594,
+  "tracked_range": 24.025854560317427,
+  "ball_player_gap": 0.7021377563560499
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100001165",
+  "frame": 148032,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-0000F8",
+  "distance": 9.45,
+  "xg": 0.1548,
+  "outcome": "SuccessfulShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "true",
+  "pressure": "0.48",
+  "defenders": "0",
+  "open": true,
+  "half": 1,
+  "trackingframe": 148030,
+  "tracked_valid": true,
+  "shooter_xy": [
+   99.05999755859375,
+   26.200000762939453
+  ],
+  "ball_xy": [
+   99.55000305175781,
+   26.68000030517578
+  ],
+  "keeper_xy": [
+   102.47000122070312,
+   32.02000045776367
+  ],
+  "keeper_depth": 3.2126767671989267,
+  "keeper_lane": 0.8131957091848804,
+  "tracked_range": 9.804265250494671,
+  "ball_player_gap": 0.6859336293534825
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100001191",
+  "frame": 152881,
+  "team": "DFL-CLU-000011",
+  "shooter": "DFL-OBJ-0028SW",
+  "distance": 24.9,
+  "xg": 0.0169,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.31",
+  "defenders": "3",
+  "open": true,
+  "half": 1,
+  "trackingframe": 152880,
+  "tracked_valid": true,
+  "shooter_xy": [
+   82.77000045776367,
+   22.639999389648438
+  ],
+  "ball_xy": [
+   83.35000038146973,
+   22.310001373291016
+  ],
+  "keeper_xy": [
+   102.77000045776367,
+   33.040000915527344
+  ],
+  "keeper_depth": 2.4278583567750758,
+  "keeper_lane": 0.15990823033913124,
+  "tracked_range": 24.96442455805892,
+  "ball_player_gap": 0.6673069775589512
+ },
+ {
+  "match": "DFL-MAT-J03WOH",
+  "id": "18232100001245",
+  "frame": 158639,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-002G5J",
+  "distance": 5.36,
+  "xg": 0.8492,
+  "outcome": "SuccessfulShot",
+  "buildup": "lossOfPossession",
+  "setup": "oppositionOtherAction",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "0.79",
+  "defenders": "0",
+  "open": true,
+  "half": 1,
+  "trackingframe": 158640,
+  "tracked_valid": true,
+  "shooter_xy": [
+   102.86000061035156,
+   38.76000213623047
+  ],
+  "ball_xy": [
+   104.63999938964844,
+   37.150001525878906
+  ],
+  "keeper_xy": [
+   104.13999938964844,
+   35.34000015258789
+  ],
+  "keeper_depth": 1.5922315970802208,
+  "keeper_lane": 0.23491511053012662,
+  "tracked_range": 5.218928790912395,
+  "ball_player_gap": 2.4001036685174184
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800000127",
+  "frame": 18718,
+  "team": "DFL-CLU-00000Q",
+  "shooter": "DFL-OBJ-002FXA",
+  "distance": 48.28,
+  "xg": 0.0543,
+  "outcome": "ShotWide",
+  "buildup": "lossOfPossession",
+  "setup": "oppositionMisplacedPass",
+  "type": "rightLeg",
+  "counter": "true",
+  "pressure": "0.92",
+  "defenders": "1",
+  "open": true,
+  "half": 0,
+  "trackingframe": 18720,
+  "tracked_valid": true,
+  "shooter_xy": [
+   60.25,
+   16.729999542236328
+  ],
+  "ball_xy": [
+   62.779998779296875,
+   18.040000915527344
+  ],
+  "keeper_xy": [
+   92.06000137329102,
+   31.18000030517578
+  ],
+  "keeper_depth": 13.24371408397354,
+  "keeper_lane": 2.0280436440691654,
+  "tracked_range": 47.966815777276246,
+  "ball_player_gap": 2.849034471758463
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800000186",
+  "frame": 24489,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-002FXT",
+  "distance": 18.64,
+  "xg": 0.223,
+  "outcome": "SuccessfulShot",
+  "buildup": "passOpenPlay",
+  "setup": "longPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.04",
+  "defenders": "0",
+  "open": true,
+  "half": 0,
+  "trackingframe": 24490,
+  "tracked_valid": true,
+  "shooter_xy": [
+   89.36000061035156,
+   24.220001220703125
+  ],
+  "ball_xy": [
+   90.87000274658203,
+   25.270000457763672
+  ],
+  "keeper_xy": [
+   99.22000122070312,
+   29.700000762939453
+  ],
+  "keeper_depth": 7.204052979219035,
+  "keeper_lane": 0.5813486130555348,
+  "tracked_range": 18.446082430458016,
+  "ball_player_gap": 1.8391859202506715
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800000273",
+  "frame": 34747,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-J01H9X",
+  "distance": 15.26,
+  "xg": 0.1752,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "reboundTeammate",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.70",
+  "defenders": "1",
+  "open": true,
+  "half": 0,
+  "trackingframe": 34745,
+  "tracked_valid": true,
+  "shooter_xy": [
+   89.52999877929688,
+   32.099998474121094
+  ],
+  "ball_xy": [
+   89.91000366210938,
+   31.549999237060547
+  ],
+  "keeper_xy": [
+   99.33999633789062,
+   33.380001068115234
+  ],
+  "keeper_depth": 5.693859862222619,
+  "keeper_lane": 0.07459343644870449,
+  "tracked_range": 15.58624212460779,
+  "ball_player_gap": 0.6685079444019536
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800000443",
+  "frame": 50052,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-00028V",
+  "distance": 10.95,
+  "xg": 0.449,
+  "outcome": "SuccessfulShot",
+  "buildup": "passOpenPlay",
+  "setup": "oneTwo",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "0.24",
+  "defenders": "0",
+  "open": true,
+  "half": 0,
+  "trackingframe": 50050,
+  "tracked_valid": true,
+  "shooter_xy": [
+   96.18000030517578,
+   26.770000457763672
+  ],
+  "ball_xy": [
+   96.08000183105469,
+   27.5
+  ],
+  "keeper_xy": [
+   101.41999816894531,
+   31.100000381469727
+  ],
+  "keeper_depth": 4.6072129208265,
+  "keeper_lane": 0.02678001816128734,
+  "tracked_range": 11.404616959698245,
+  "ball_player_gap": 0.7368168201743196
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800000484",
+  "frame": 54040,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-0000NZ",
+  "distance": 15.89,
+  "xg": 0.0206,
+  "outcome": "SavedShot",
+  "buildup": "passOpenPlay",
+  "setup": "oppositionDefensiveAction",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.42",
+  "defenders": "1",
+  "open": true,
+  "half": 0,
+  "trackingframe": 54040,
+  "tracked_valid": true,
+  "shooter_xy": [
+   94.81999969482422,
+   21.799999237060547
+  ],
+  "ball_xy": [
+   95.62000274658203,
+   21.719999313354492
+  ],
+  "keeper_xy": [
+   103.58000183105469,
+   31.709999084472656
+  ],
+  "keeper_depth": 2.694531312292383,
+  "keeper_lane": 0.3768700189578568,
+  "tracked_range": 15.889380882498292,
+  "ball_player_gap": 0.8039930787107484
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800000694",
+  "frame": 77686,
+  "team": "DFL-CLU-00000Q",
+  "shooter": "DFL-OBJ-00019R",
+  "distance": 11.44,
+  "xg": 0.03,
+  "outcome": "SavedShot",
+  "buildup": "crossOpenPlay",
+  "setup": "crossFromOpenPlay",
+  "type": "head",
+  "counter": "false",
+  "pressure": "1.76",
+  "defenders": "2",
+  "open": true,
+  "half": 0,
+  "trackingframe": 77685,
+  "tracked_valid": true,
+  "shooter_xy": [
+   93.8499984741211,
+   31.549999237060547
+  ],
+  "ball_xy": [
+   94.40999984741211,
+   31.279998779296875
+  ],
+  "keeper_xy": [
+   103.6500015258789,
+   33.77000045776367
+  ],
+  "keeper_depth": 1.3694508642365384,
+  "keeper_lane": 0.06508427616117922,
+  "tracked_range": 11.415999201362352,
+  "ball_player_gap": 0.6216926775187366
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800000701",
+  "frame": 78323,
+  "team": "DFL-CLU-00000Q",
+  "shooter": "DFL-OBJ-002FXA",
+  "distance": 14.51,
+  "xg": 0.0206,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "1.02",
+  "defenders": "2",
+  "open": true,
+  "half": 0,
+  "trackingframe": 78325,
+  "tracked_valid": true,
+  "shooter_xy": [
+   92.7400016784668,
+   26.15999984741211
+  ],
+  "ball_xy": [
+   93.56999969482422,
+   24.65999984741211
+  ],
+  "keeper_xy": [
+   102.38999938964844,
+   32.790000915527344
+  ],
+  "keeper_depth": 2.8768387112349894,
+  "keeper_lane": 0.3867271105224223,
+  "tracked_range": 14.552428018601402,
+  "ball_player_gap": 1.7143210630326091
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800000752",
+  "frame": -1,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-J01H9X",
+  "distance": 16.85,
+  "xg": 0.0706,
+  "outcome": "OtherShot",
+  "buildup": "freeKick",
+  "setup": "oppositionDefensiveAction",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": null,
+  "defenders": null,
+  "open": false
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800000878",
+  "frame": 113699,
+  "team": "DFL-CLU-00000Q",
+  "shooter": "DFL-OBJ-0028KZ",
+  "distance": 28.9,
+  "xg": 0.0173,
+  "outcome": "BlockedShot",
+  "buildup": "throwIn",
+  "setup": "throwIn",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.55",
+  "defenders": "4",
+  "open": false,
+  "half": 1,
+  "trackingframe": 113700,
+  "tracked_valid": true,
+  "shooter_xy": [
+   76.43000030517578,
+   37.34000015258789
+  ],
+  "ball_xy": [
+   77.39999961853027,
+   36.55999946594238
+  ],
+  "keeper_xy": [
+   103.95000076293945,
+   34.150001525878906
+  ],
+  "keeper_depth": 1.060659632301395,
+  "keeper_lane": 0.027066142074311142,
+  "tracked_range": 28.764569935626415,
+  "ball_player_gap": 1.2447086964730543
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800000897",
+  "frame": 115688,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-002FXT",
+  "distance": 8.72,
+  "xg": 0.2743,
+  "outcome": "BlockedShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.72",
+  "defenders": "1",
+  "open": true,
+  "half": 1,
+  "trackingframe": 115690,
+  "tracked_valid": true,
+  "shooter_xy": [
+   98.72999572753906,
+   27.950000762939453
+  ],
+  "ball_xy": [
+   99.05000305175781,
+   29.510000228881836
+  ],
+  "keeper_xy": [
+   103.72999572753906,
+   30.670000076293945
+  ],
+  "keeper_depth": 3.563959924571454,
+  "keeper_lane": 1.514480572797644,
+  "tracked_range": 8.71294693804063,
+  "ball_player_gap": 1.5924832876027817
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800000971",
+  "frame": 122556,
+  "team": "DFL-CLU-00000Q",
+  "shooter": "DFL-OBJ-0025BB",
+  "distance": 8.31,
+  "xg": 0.1451,
+  "outcome": "SuccessfulShot",
+  "buildup": "crossOpenPlay",
+  "setup": "crossFromOpenPlay",
+  "type": "head",
+  "counter": "false",
+  "pressure": "1.32",
+  "defenders": "2",
+  "open": true,
+  "half": 1,
+  "trackingframe": 122555,
+  "tracked_valid": true,
+  "shooter_xy": [
+   97.79999923706055,
+   29.619998931884766
+  ],
+  "ball_xy": [
+   98.3899998664856,
+   29.34000015258789
+  ],
+  "keeper_xy": [
+   103.4000015258789,
+   31.5
+  ],
+  "keeper_depth": 2.9681635934007797,
+  "keeper_lane": 1.3042869309176615,
+  "tracked_range": 8.427598729354601,
+  "ball_player_gap": 0.6530697199608124
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800001002",
+  "frame": 125630,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-00028V",
+  "distance": 17.97,
+  "xg": 0.0704,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "0.78",
+  "defenders": "1",
+  "open": true,
+  "half": 1,
+  "trackingframe": 125630,
+  "tracked_valid": true,
+  "shooter_xy": [
+   88.75999450683594,
+   26.309999465942383
+  ],
+  "ball_xy": [
+   89.55999755859375,
+   27.139999389648438
+  ],
+  "keeper_xy": [
+   101.6500015258789,
+   32.58000183105469
+  ],
+  "keeper_depth": 3.638527803442169,
+  "keeper_lane": 0.15030097985865015,
+  "tracked_range": 17.96869184531265,
+  "ball_player_gap": 1.1527813132480373
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800001023",
+  "frame": 128217,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-0000NZ",
+  "distance": 28.38,
+  "xg": 0.0247,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.23",
+  "defenders": "0",
+  "open": true,
+  "half": 1,
+  "trackingframe": 128215,
+  "tracked_valid": true,
+  "shooter_xy": [
+   85.43000030517578,
+   12.770000457763672
+  ],
+  "ball_xy": [
+   86.12000274658203,
+   13.600000381469727
+  ],
+  "keeper_xy": [
+   103.02999877929688,
+   31.860000610351562
+  ],
+  "keeper_depth": 2.9086942426572593,
+  "keeper_lane": 0.0019624136623035385,
+  "tracked_range": 28.87382497381971,
+  "ball_player_gap": 1.0793531593035905
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800001057",
+  "frame": 131095,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-002FXT",
+  "distance": 26.61,
+  "xg": 0.0198,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "oppositionDefensiveAction",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.77",
+  "defenders": "2",
+  "open": true,
+  "half": 1,
+  "trackingframe": 131095,
+  "tracked_valid": true,
+  "shooter_xy": [
+   84.6199951171875,
+   51.11000061035156
+  ],
+  "ball_xy": [
+   84.56999969482422,
+   50.900001525878906
+  ],
+  "keeper_xy": [
+   103.1199951171875,
+   35.22999954223633
+  ],
+  "keeper_depth": 2.246623518371607,
+  "keeper_lane": 0.2667968754508604,
+  "tracked_range": 26.610086807631653,
+  "ball_player_gap": 0.21586838058557048
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800001164",
+  "frame": 142843,
+  "team": "DFL-CLU-00000Q",
+  "shooter": "DFL-OBJ-J01GG9",
+  "distance": 21.64,
+  "xg": 0.0191,
+  "outcome": "BlockedShot",
+  "buildup": "lossOfPossession",
+  "setup": "teammateAction",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "1.05",
+  "defenders": "3",
+  "open": true,
+  "half": 1,
+  "trackingframe": 142845,
+  "tracked_valid": true,
+  "shooter_xy": [
+   85.2599983215332,
+   42.619998931884766
+  ],
+  "ball_xy": [
+   86.6200008392334,
+   42.35000038146973
+  ],
+  "keeper_xy": [
+   102.45999908447266,
+   35.41999816894531
+  ],
+  "keeper_depth": 2.9099827234345885,
+  "keeper_lane": 0.2848634214569384,
+  "tracked_range": 21.540010395809155,
+  "ball_player_gap": 1.3865446496154001
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800001217",
+  "frame": 147788,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-0026RH",
+  "distance": 11.52,
+  "xg": 0.2686,
+  "outcome": "SuccessfulShot",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.71",
+  "defenders": "1",
+  "open": true,
+  "half": 1,
+  "trackingframe": 147790,
+  "tracked_valid": true,
+  "shooter_xy": [
+   97.6300048828125,
+   25.610000610351562
+  ],
+  "ball_xy": [
+   99.30999755859375,
+   27.139999389648438
+  ],
+  "keeper_xy": [
+   101.70999908447266,
+   29.5
+  ],
+  "keeper_depth": 5.574415307830119,
+  "keeper_lane": 0.49804921770345295,
+  "tracked_range": 11.16731470791742,
+  "ball_player_gap": 2.2722833571825
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800001240",
+  "frame": 151616,
+  "team": "DFL-CLU-00000Q",
+  "shooter": "DFL-OBJ-00019R",
+  "distance": 12.24,
+  "xg": 0.0272,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "longPassFromOpenPlay",
+  "type": "head",
+  "counter": "false",
+  "pressure": "1.25",
+  "defenders": "1",
+  "open": true,
+  "half": 1,
+  "trackingframe": 151615,
+  "tracked_valid": true,
+  "shooter_xy": [
+   93.22999954223633,
+   37.510000228881836
+  ],
+  "ball_xy": [
+   94.10000038146973,
+   37.3700008392334
+  ],
+  "keeper_xy": [
+   103.95999908447266,
+   34.099998474121094
+  ],
+  "keeper_depth": 1.0447973962085952,
+  "keeper_lane": 0.20138221548158267,
+  "tracked_range": 12.282223429921293,
+  "ball_player_gap": 0.8811931056066841
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800001256",
+  "frame": 152959,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-002GM1",
+  "distance": 20.47,
+  "xg": 0.0765,
+  "outcome": "ShotWide",
+  "buildup": "run",
+  "setup": "oppositionDefensiveAction",
+  "type": "rightLeg",
+  "counter": "false",
+  "pressure": "0.62",
+  "defenders": "2",
+  "open": true,
+  "half": 1,
+  "trackingframe": 152960,
+  "tracked_valid": true,
+  "shooter_xy": [
+   85.16000366210938,
+   38.060001373291016
+  ],
+  "ball_xy": [
+   86.23999786376953,
+   36.81999969482422
+  ],
+  "keeper_xy": [
+   101.72999572753906,
+   34.47999954223633
+  ],
+  "keeper_depth": 3.3050457640492468,
+  "keeper_lane": 0.18532442476953012,
+  "tracked_range": 20.251149741153917,
+  "ball_player_gap": 1.644381840759631
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800001287",
+  "frame": 156406,
+  "team": "DFL-CLU-00000Q",
+  "shooter": "DFL-OBJ-0026ZT",
+  "distance": 35.1,
+  "xg": 0.0202,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "0.77",
+  "defenders": "3",
+  "open": true,
+  "half": 1,
+  "trackingframe": 156405,
+  "tracked_valid": true,
+  "shooter_xy": [
+   70.08000183105469,
+   38.93000030517578
+  ],
+  "ball_xy": [
+   70.47000122070312,
+   39.59000015258789
+  ],
+  "keeper_xy": [
+   101.33000183105469,
+   34.0
+  ],
+  "keeper_depth": 3.6699981689453125,
+  "keeper_lane": 0.5130421246236881,
+  "tracked_range": 35.26628950043054,
+  "ball_player_gap": 0.7666154984802755
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800001353",
+  "frame": 164713,
+  "team": "DFL-CLU-00000P",
+  "shooter": "DFL-OBJ-J01H9X",
+  "distance": 13.3,
+  "xg": 0.467,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "otherPassFromOpenPlay",
+  "type": "leftLeg",
+  "counter": "false",
+  "pressure": "0.57",
+  "defenders": "0",
+  "open": true,
+  "half": 1,
+  "trackingframe": 164715,
+  "tracked_valid": true,
+  "shooter_xy": [
+   92.94999694824219,
+   38.51000213623047
+  ],
+  "ball_xy": [
+   95.08999633789062,
+   38.84000015258789
+  ],
+  "keeper_xy": [
+   96.4000015258789,
+   37.43000030517578
+  ],
+  "keeper_depth": 9.258772912669967,
+  "keeper_lane": 0.19784202412443994,
+  "tracked_range": 12.866339526694295,
+  "ball_player_gap": 2.1652935317170092
+ },
+ {
+  "match": "DFL-MAT-J03WOY",
+  "id": "18233800001371",
+  "frame": 166064,
+  "team": "DFL-CLU-00000Q",
+  "shooter": "DFL-OBJ-0026ZT",
+  "distance": 12.63,
+  "xg": 0.0211,
+  "outcome": "ShotWide",
+  "buildup": "passOpenPlay",
+  "setup": "longPassFromOpenPlay",
+  "type": "head",
+  "counter": "false",
+  "pressure": "1.65",
+  "defenders": "2",
+  "open": true,
+  "half": 1,
+  "trackingframe": 166065,
+  "tracked_valid": true,
+  "shooter_xy": [
+   96.38000106811523,
+   42.97999954223633
+  ],
+  "ball_xy": [
+   96.85999965667725,
+   42.010000228881836
+  ],
+  "keeper_xy": [
+   103.16999816894531,
+   36.64999961853027
+  ],
+  "keeper_depth": 3.220466531401018,
+  "keeper_lane": 0.5149214578005703,
+  "tracked_range": 12.44768144532383,
+  "ball_player_gap": 1.0822648996108621
+ }
+]
