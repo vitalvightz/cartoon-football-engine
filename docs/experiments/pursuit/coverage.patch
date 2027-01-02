@@ -1,0 +1,72 @@
+diff --git a/practice/mind/think.cpp b/practice/mind/think.cpp
+index 417ec44..c6d5fff 100644
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -1 +1,2 @@
++#include <cstdio>
+ // Deciding. He imagines each thing he could do, what others would do about it, and how good that moment is for his side.
+@@ -751,2 +752,64 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
+     shout.mine = best.kind == Kind::win && loose;
++    // Diagnostic-only record of 8's state for 6's thought two ticks later.
++    static thread_local Self recent;
++    // Offline 503 replay. Change only the expected path of the other runner
++    // in the opposition possession scene. No action is added or selected.
++    if (shout.mine && ((s.me == 8 && std::fabs(now-51.4333f)<.001f) ||
++                       (s.me == 6 && std::fabs(now-51.45f)<.001f))) {
++        if (s.me==8) recent=s;
++        const int mate = s.me == 8 ? 6 : 8;
++        const int j = SIDE + mate;
++        const Point home = m.side_on_ball > 0 ? belongs(m,s,team,n,false) : Point{m.place_x,m.place_y};
++        Self other{};
++        other.x=n.x[mate]; other.y=n.y[mate]; other.vx=n.vx[mate]; other.vy=n.vy[mate]; other.legs=ORDINARY;
++        std::fprintf(stderr,"read %d %d %.3f %.3f %.3f %.3f %.3f\n",s.me,mate,
++            other.x,other.y,now-m.sees.who[mate].at,s.x,s.y);
++        const Way join(other,n.mine.x,n.mine.y,1);
++        // Same assumed legs, different initial position and velocity.
++        Self updated=recent;
++        updated.legs=ORDINARY;
++        const Way observed(updated,n.mine.x,n.mine.y,1);
++        const Way stay(other,home.x+team.without.dx[mate]-team.without.dx[s.me],
++                       home.y+team.without.dy[mate]-team.without.dy[s.me],GEARS[2]);
++        const Imagined saved=im;
++        const auto before0=coverage[0], before1=coverage[1];
++        for (int mode=0; mode<(s.me==6?5:3); mode++) {
++            im=saved;
++            for (int h=0;h<2;h++) {
++                Moment& b=im.at[1][h];
++                Scene scene=b.s;
++                if (mode) {
++                    const Way& route=mode==1?stay:mode==2?join:observed;
++                    float x,y,v;
++                    route.at(mode>=3?updated:other,h,scene.since,x,y,v);
++                    if (mode==4) scene.unsure[j]=0;
++                    scene.x[j]=LONG-x; scene.y[j]=WIDE-y;
++                    scene.vx[j]=-route.ux*v; scene.vy[j]=-route.uy*v;
++                    b.imagine(scene,im.taste[1]);
++                    if (coverage[h]) coverage[h].emplace(m,s,team,n,false,home,&scene);
++                }
++                std::fprintf(stderr,"forecast %d %d %d %.3f %.3f %.4f %d\n",s.me,mode,h,
++                    LONG-scene.x[j],WIDE-scene.y[j],1-b.rush[mate],int(bool(coverage[h])));
++            }
++            // Compare the original sprint and every original alternative.
++            Option alt{}; alt.worth=-1e9f;
++            for (int i=0;i<k;i++) if (o[i].kind==Kind::go) {
++                const Option q=go(o[i].x,o[i].y,o[i].pace);
++                if (q.worth>alt.worth) alt=q;
++            }
++            const auto measure=[&](const char* label,const Option& q) {
++                const Way way(s,q.x,q.y,q.pace);
++                Outcome r{}; r.possession=p_without;
++                r.gain=imagine(im,s,way,p_without,nullptr,r.held);
++                const Option full=weigh(Kind::go,q.x,q.y,q.pace,way,r);
++                r.held[0]=r.held[1]=0;
++                const Option no_hold=weigh(Kind::go,q.x,q.y,q.pace,way,r);
++                std::fprintf(stderr,"value %d %d %s %.8f %.8f %.8f %.8f %.8f\n",s.me,mode,label,
++                    full.gain,full.price,full.effort,full.worth,no_hold.price-full.price);
++            };
++            measure("sprint",best);
++            measure("alternative",alt);
++        }
++        im=saved; coverage[0]=before0; coverage[1]=before1;
++    }
+     if (!(m.started && best.kind == m.doing.kind && far(best.x, best.y, m.doing.x, m.doing.y) < .5f)) m.chosen_at = now;
