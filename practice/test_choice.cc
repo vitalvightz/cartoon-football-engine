@@ -352,7 +352,11 @@ static void movement_consequences() {
     auto early=jobs(41);
     assert(early.near[3]==121 && early.unavoidable[3]==121);
     Point start{32,41}, partial{32,39};
-    assert(early.left_open(32,41-progress,&start)==early.kept);
+    // Compare the same sample-aware calculation exactly. The cached origin
+    // was computed by the no-sample path, which can differ by compiler rounding.
+    const float origin=early.left_open(32,41,&start);
+    assert(early.left_open(32,41-progress,&start)==origin);
+    assert(std::abs(origin-early.kept)<1e-6f);
     printf("partial %.10f vs %.10f, progress %.6f\n",early.left_open(32,41-progress,&partial),shifted.left_open(32,39),progress);
     assert(std::abs(early.left_open(32,41-progress,&partial)-shifted.left_open(32,39))<1e-6f);
     assert(early.left_open(32,41-progress)==shifted.left_open(32,41-progress));
