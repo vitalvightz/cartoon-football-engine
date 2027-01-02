@@ -21,7 +21,7 @@ The user-approved ten-phase development order and sole record of progress. **Met
 
 **Practice-pitch interface:** mobile player inspector and match controls revised on `ui/practice-brain-inspector`. UI-only; uses existing recorded thoughts and replay frames, with no brain/physics or saved-set-up format changes. Browser acceptance checks cover all inspector tabs, full option list, target preview and mobile width. Review/CI pending. See [practice pitch guide](../practice/README.md).
 
-**Bounty #5 (2 January 2027):** [Shared recovery valuation candidate](experiments/pursuit/VALUATION.md). One of four original choices reversed. Outfield overlap remains under identical information. Practice 65/65, CPU 102.1%. Review pending, no established match benefit.
+**Bounty #5 (2 January 2027):** [Shared recovery valuation](experiments/pursuit/VALUATION.md) and [320 paired matches](experiments/pursuit/PAIRED.md). Independent code review found no blocker. Practice 65/65, CPU 102.1%. Outfield overlap unresolved, no proven match benefit. Coverage investigation separate.
 
 **Bounty #1 (shared tackle outcome consistency):** #184 merged (136c1d1). [Final evidence](experiments/tackle-outcomes/README.md#completion--merged-runtime): consistent reachable tackle timeline, 1,594 instrumented horizon checks with zero unreachable poses, 320 fresh pairs, 65/65 practice and 102.9% CPU. Match improvement unproven; passing/loose-ball clock and tackle-commitment probability conventions remain separately diagnosable. Body/protected data unchanged.
 
