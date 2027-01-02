@@ -21,6 +21,8 @@ The user-approved ten-phase development order and sole record of progress. **Met
 
 **Practice-pitch interface:** mobile player inspector and match controls revised on `ui/practice-brain-inspector`. UI-only; uses existing recorded thoughts and replay frames, with no brain/physics or saved-set-up format changes. Browser acceptance checks cover all inspector tabs, full option list, target preview and mobile width. Review/CI pending. See [practice pitch guide](../practice/README.md).
 
+**Bounty #1 (shared tackle outcome consistency):** #184 merged (136c1d1). [Final evidence](experiments/tackle-outcomes/README.md#completion--merged-runtime): consistent reachable tackle timeline, 1,594 instrumented horizon checks with zero unreachable poses, 320 fresh pairs, 65/65 practice and 102.9% CPU. Match improvement unproven; passing/loose-ball clock and tackle-commitment probability conventions remain separately diagnosable. Body/protected data unchanged.
+
 **Current boundary:** production physical changes wait for comparative evidence and approval; isolated body research may proceed independently (see [current research checkpoint](history/MUSCULOSKELETAL_RESEARCH_2027-01-01.md)); Phase 1 before Phase 2, Phase 3 after a complete authoritative match. Practice brain development proceeds independently only with approval. Keep reserved data locked and do not force behaviour to hit averages.
 
 ### Known drift: match statistics

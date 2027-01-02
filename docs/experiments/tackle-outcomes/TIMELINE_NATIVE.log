@@ -1,0 +1,32 @@
+test_choice_draws_and_equivalent_actions (practice.test_practice.DecisionVariability.test_choice_draws_and_equivalent_actions) ... Tackle cover=0 p=0 contact=0.705157 failed price=0.00461029 success price=0 actual price=0.00461029 needs=0.435202
+Tackle cover=0 p=0 contact=1.11002 failed price=0.00387114 success price=0.00106491 actual price=0.00387114 needs=0.9
+Tackle cover=0 p=0.0650649 contact=0.705157 failed price=0.00461029 success price=0 actual price=0.00431032 needs=0.435202
+Tackle cover=0 p=0.0142337 contact=1.11002 failed price=0.00387114 success price=0.00106491 actual price=0.0038312 needs=0.9
+Tackle cover=1 p=0 contact=0.705157 failed price=0.00301058 success price=0 actual price=0.00301058 needs=0.296917
+Tackle cover=1 p=0 contact=1.11002 failed price=0.00248894 success price=0.00133668 actual price=0.00248894 needs=0.9
+Tackle cover=1 p=0.0633473 contact=0.705157 failed price=0.00301058 success price=0 actual price=0.00281987 needs=0.296917
+Tackle cover=1 p=0.013858 contact=1.11002 failed price=0.00248894 success price=0.00133668 actual price=0.00247298 needs=0.9
+partial 0.3448001742 vs 0.3448000550, progress 6.773160
+keeper recovery mirror 0 time 0.15 remaining standing 9.93480 returning 9.34880 away 10.53475
+keeper recovery mirror 0 time 0.90 remaining standing 7.71932 returning 4.74045 away 11.25100
+keeper recovery mirror 0 time 1.60 remaining standing 3.22684 returning 0.00000 away 9.02579
+keeper recovery mirror 1 time 0.15 remaining standing 9.93480 returning 9.34880 away 10.53475
+keeper recovery mirror 1 time 0.90 remaining standing 7.71932 returning 4.74045 away 11.25100
+keeper recovery mirror 1 time 1.60 remaining standing 3.22684 returning -0.00000 away 9.02579
+mirror 0 baseline 0.06079072 reference 0.06079072 behind 0.07118183 advanced 0.06612445 exposed 0.12184140 ordinary 0.06079072 chance 0.67390054 gain 0.00225123
+safe outlet chance 1.00000000 gain 0.00527588 net before 0.00527588 after 0.00527588
+mirror 1 baseline 0.06079071 reference 0.06079072 behind 0.07118185 advanced 0.06612450 exposed 0.12184153 ordinary 0.06079071 chance 0.67390054 gain 0.00225123
+safe outlet chance 1.00000000 gain 0.00527588 net before 0.00527588 after 0.00527588
+Clearance contact: recorded pre-reaction miss 0.1 -> 9, direct body contact 0.1; execution equations exact
+Reference independent of extensions: 9216 exact shared value/doubt comparisons; 9216 stronger and 2089 viable additional choices won
+Sight/execution random sources: exact kick/touch isolation passed
+Near pressure 0.525137 -> 0.402125, distant 0.0104855 -> 0.0151477 (same geometry)
+Forecast covariance: unchanged present means; exact marginal and rebasing checks passed
+Reaffirmed intention: 631 reconsiderations consumed; 227 later noise-only changes blocked; real stronger alternative 631 retained
+1024 seeds: low/high rating non-best 422/285, new epoch changes 472, stronger action wins 1023
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 10.773s
+
+OK

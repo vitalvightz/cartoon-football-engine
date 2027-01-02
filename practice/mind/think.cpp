@@ -360,13 +360,24 @@ struct Places {
 // Where he will have got to by those two moments if he sets off for (x, y).
 struct Way {
     float x[2], y[2], v[2], ux, uy, d, speed;
-    Way(const Self& s, float tx, float ty, float pace) {
+    Way(const Self& s, float tx, float ty, float pace, float first = AHEAD[0], float second = AHEAD[1]) {
         const float top = speed = s.legs.top*pace; d = far(s.x, s.y, tx, ty); ux = d > .5f ? (tx-s.x)/d : 0; uy = d > .5f ? (ty-s.y)/d : 0;
         float v0 = s.vx*ux+s.vy*uy, on = 0, was = 0;       // his legs, as he feels them: first he has to stop going the other way, and the faster he goes the less he gains
+        const float when[2] = {first, second};
         for (int h = 0; h < 2; h++) {
-            for (const float dt = (AHEAD[h]-was)/3; was < AHEAD[h]-1e-3f; was += dt) run_on(dt, s.legs, top, v0, on);
+            for (const float dt = (when[h]-was)/3; was < when[h]-1e-3f; was += dt) run_on(dt, s.legs, top, v0, on);
             const float f = std::min(on, d); x[h] = s.x+ux*f; y[h] = s.y+uy*f; v[h] = on < d ? v0 : 0;
         }
+    }
+    Self state(const Self& s, int h, float elapsed) const {
+        Self next = s;
+        next.x = x[h]; next.y = y[h]; next.vx = ux*v[h]; next.vy = uy*v[h];
+        // A terminal Way sample normally assumes he pulled up. When starting
+        // a second conditional movement, keep momentum he cannot yet have lost.
+        const float dx = next.vx-s.vx, dy = next.vy-s.vy, change = std::hypot(dx, dy);
+        const float can = std::max(s.legs.accel, s.legs.brake)*elapsed;
+        if (change > can) next.vx = s.vx+dx*can/change, next.vy = s.vy+dy*can/change;
+        return next;
     }
     // Query the same feasible continuation at the conditional event clock,
     // not at the earlier sample time. An arrival forecast is still conditional.
@@ -384,6 +395,34 @@ struct Way {
         px=s.x+ux*on; py=s.y+uy*on;
     }
 };
+// Way estimates a position along a run; soon also includes turning the
+// current velocity. Bound any disagreement along the same proposed segment,
+// using the existing arrival estimate and horizon, not a new tactical cutoff.
+static Self reachable_pose(const Self& start, const Self& from, const Self& target, float by) {
+    auto reachable = [&](const Self& q) { return soon(start.x,start.y,start.vx,start.vy,q.x,q.y,start.legs.top,start.legs.accel) <= by; };
+    if (reachable(target)) return target;
+    Self anchor = from;
+    if (!reachable(anchor)) {
+        // Standing exactly on the current spot need not be possible at speed.
+        // Use the same coasting picture as moment when the anchor cannot hold.
+        anchor = start;
+        const float on = carries(by), fade = std::exp(-by/KEEPS);
+        anchor.x = clamp(start.x+start.vx*on, 0, LONG); anchor.y = clamp(start.y+start.vy*on, 0, WIDE);
+        anchor.vx *= fade; anchor.vy *= fade;
+    }
+    Self last = anchor;
+    float lo = 0, hi = 1;
+    // The previous approach (or ordinary coasting) is the fallback end.
+    // Numerical bound: at most 1/256 of the proposed segment is unresolved.
+    for (int i = 0; i < 8; i++) {
+        const float f = .5f*(lo+hi);
+        Self q = anchor;
+        q.x += f*(target.x-anchor.x); q.y += f*(target.y-anchor.y);
+        q.vx += f*(target.vx-anchor.vx); q.vy += f*(target.vy-anchor.vy);
+        if (reachable(q)) lo = f, last = q; else hi = f;
+    }
+    return last;
+}
 struct Imagined { Moment at[2][2]; Taste taste[2]; bool worth_it[2]; };     // [0] we have it, [1] they do
 
 // How the next moments look if he does this. held: how likely he is in front of their man with the ball by then. The man minding him comes some of the way.
@@ -569,8 +608,15 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
             after_pass.emplace(m, s, team, n, false, home, &successor->s);
     }
     struct Outcome { float gain, held[2], possession, next_hold; };
+    auto price_of = [&](float open) { return W.leaving*ORDINARY_ATTACK*strict*open; };
+    auto movement = [&](Kind kind, float x, float y, float pace, const Way& way, float gain, float price) {
+        const float d = far(s.x, s.y, way.x[1], way.y[1]);
+        float v = std::min(s.legs.top*pace, std::sqrt(s.legs.accel*way.d)), dvx = way.ux*v-s.vx, dvy = way.uy*v-s.vy;       // what has to change about how he is moving
+        Option q{kind, NOBODY, x, y, pace, 0, gain, price, W.running*tired*(d+W.turning*(dvx*dvx+dvy*dvy+(way.v[1] > 0 ? 0 : v*v)))};       // a metre costs a body much the same at any pace, starting and turning as much as many more (Osgnach et al. 2010, 10.1249/MSS.0b013e3181ae5cfd). A man who pulls up has to get going again: with no hurry he glides there
+        q.worth = q.gain-q.price-q.effort; return q;
+    };
     auto weigh = [&](Kind kind, float x, float y, float pace, const Way& way, const Outcome& outcome) {
-        float open = 0, d = far(s.x, s.y, way.x[1], way.y[1]);        // what counts is where he gets to in that time, and the running he does in it
+        float open = 0;        // what counts is where he gets to in that time
         for (int h = 0; h < 2; h++) {
             const float p = outcome.possession;
             if (!coverage[h]) {
@@ -588,9 +634,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
                 loss += future_weight*((1-p-outcome.next_hold)*debt(*after_pass, successor->s)-loss);
             open += .5f*(loss + (p > 0 ? p*costs(way.x[h], way.y[h]) : 0));
         }
-        float v = std::min(s.legs.top*pace, std::sqrt(s.legs.accel*way.d)), dvx = way.ux*v-s.vx, dvy = way.uy*v-s.vy;       // what has to change about how he is moving
-        Option q{kind, NOBODY, x, y, pace, 0, outcome.gain, W.leaving*ORDINARY_ATTACK*strict*open, W.running*tired*(d+W.turning*(dvx*dvx+dvy*dvy+(way.v[1] > 0 ? 0 : v*v)))};       // a metre costs a body much the same at any pace, starting and turning as much as many more (Osgnach et al. 2010, 10.1249/MSS.0b013e3181ae5cfd). A man who pulls up has to get going again: with no hurry he glides there
-        q.worth = q.gain-q.price-q.effort; return q;
+        return movement(kind, x, y, pace, way, outcome.gain, price_of(open));
     };
     auto go = [&](float x, float y, float pace) {
         x = clamp(x, 1, 104); y = clamp(y, 1, 67);
@@ -648,18 +692,47 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
                 float win = W.duel*steals(s.x, s.y, bx, by, hx, hy, mine), other = 0;       // and is a mate on him already?
                 for (int i = 1; i < SIDE; i++) if (i != s.me && m.sees.playing[i]) other = std::max(other, steals(n.x[i], n.y[i], bx, by, hx, hy, soon(n.x[i], n.y[i], n.vx[i], n.vy[i], bx, by, ORDINARY.top, ORDINARY.accel)));
                 win *= 1-W.duel*other;
-                float won = 0, beaten = 0;          // looked at as far ahead as everything else he could do: what a miss costs mostly shows later
+                const Way approach(s, bx, by, 1);
+                const float contact = mine+SWING; // first reach, then the existing time for the foot to go in
+                const Self at_contact = reachable_pose(s, s, Way(s, bx, by, 1, contact, contact).state(s, 0, contact), contact);
+                float reward = 0, beaten = 0, won_open = 0, failed_open = 0;
                 for (int h = 0; h < 2; h++) {
-                    Moment a = im.at[1][h], b; a.move(SIDE+s.me, a.s.ball_x-LEFT_BEHIND, a.s.ball_y, 0, 0); b.imagine(moment(m, n, s.me, AHEAD[h], s.me, {bx, by}), im.taste[0]);
-                    beaten += .5f*a.worth(); won += .5f*b.worth();
+                    Moment a = im.at[1][h];
+                    const bool before = AHEAD[h] <= contact;
+                    // Before the challenge both outcomes have the same approach.
+                    // After a miss allow only a reachable continuation from that
+                    // approach, not a jump to the inherited beaten target.
+                    Self pose = s;
+                    if (before) pose = reachable_pose(s, s, approach.state(s, h, AHEAD[h]), AHEAD[h]);
+                    else {
+                        const float left = AHEAD[h]-contact;
+                        const Self tries = Way(at_contact, LONG-a.s.ball_x+LEFT_BEHIND, WIDE-a.s.ball_y, 1, left, left).state(at_contact, 0, left);
+                        pose = reachable_pose(s, at_contact, reachable_pose(at_contact, at_contact, tries, left), AHEAD[h]);
+                    }
+                    a.move(SIDE+s.me, LONG-pose.x, WIDE-pose.y, -pose.vx, -pose.vy);
+                    const float danger = a.worth();
+                    const float open = coverage[h] ? coverage[h]->costs(!s.me, pose.x, pose.y) : costs(pose.x, pose.y);
+                    beaten += .5f*danger;
+                    // A still-approaching defender can protect the carrier's lane.
+                    // A failed challenge gets no assumed holding credit.
+                    const float debt = .5f*open*(before ? 1-a.holds[s.me][Moment::HERE] : 1);
+                    failed_open += debt;
+                    if (before) { reward -= .5f*danger; won_open += debt; }
+                    else {
+                        Moment b; b.imagine(moment(m, n, s.me, AHEAD[h], s.me, {bx, by}, contact), im.taste[0]);
+                        reward += .5f*b.worth()*im.taste[1].loss;
+                    }
                 }
                 if (m.doing.kind == Kind::win) current = k;
-                // In neither outcome is he still screening the carrier.
-                const Outcome duel{win*won*im.taste[1].loss-(1-win)*beaten, {0, 0}};
-                Option get = weigh(Kind::win, bx, by, 1, Way(s, bx, by, 1), duel); get.pace = win; add(get, meet);
-                float gains = won*im.taste[1].loss+beaten, stays = -1; for (int i = 0; i < k-1; i++) stays = std::max(stays, o[i].worth);
-                const float costs = o[k-1].price+o[k-1].effort;       // what going in costs him either way: staying is weighed with its own
-                m.needs = clamp((stays+beaten+costs)/std::max(gains, 1e-4f), .1f, .9f);
+                const float won_price = price_of(won_open), failed_price = price_of(failed_open);
+                Option get = movement(Kind::win, bx, by, 1, approach,
+                    win*reward-(1-win)*beaten, win*won_price+(1-win)*failed_price);
+                get.pace = win; add(get, meet);
+                float stays = -1; for (int i = 0; i < k-1; i++) stays = std::max(stays, o[i].worth);
+                // Break-even odds use the same two unweighted conditional net
+                // outcomes, with effort paid once for attempting either.
+                const float failure = beaten+failed_price, success = reward-won_price;
+                m.needs = clamp((stays+failure+get.effort)/std::max(success+failure, 1e-4f), .1f, .9f);
             }
         }
     }
