@@ -25,6 +25,7 @@ inline float wanders(float to_ball) { return 1+3.5f*std::exp(-to_ball/10); }
 inline float carries(float t) { return KEEPS*(1-std::exp(-t/KEEPS)); }
 void drift(Seen&, float t, float wanders);                 // t s go by without a look: he carries on as he was, and could be further and further from there
 float doubt_after(const Seen&, float t, float wanders);    // what drift would make of doubt
+void take_place(Seen&, float x, float y, float variance);   // position evidence alone, including place-speed covariance
 void take_in(Seen&, float x, float y, float vx, float vy, float misread, float misread_v);      // a new look, weighed against what he already thought
 float ball_doubt(const Picture&, float now);
 float wandered(const Self&, float adrift);                 // the share of his attention that has gone somewhere else

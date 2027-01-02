@@ -29,7 +29,10 @@ static void forecast_covariance() {
     Self self{}; self.me=5; self.x=41; self.y=31; self.knows=1; self.rated.teamwork=.75f;
     TeamPlan team{};
     for(int i=0;i<ALL;i++) { m.sees.playing[i]=i!=20; m.sees.who[i]={float(20+2*i),float(15+i),2,-1,.3f,2,(i%2 ? -.4f : .8f),1.5f}; }
-    Now n{}; float now=1.1f; place_everyone(m,self,team,now,n);
+    Now n{}; float now=1.1f;
+    // Without a known possession side there is no keeper-role prior; retain
+    // the original covariance-only arithmetic and its exact tolerances.
+    m.side_on_ball=0; place_everyone(m,self,team,now,n); m.side_on_ball=1;
     for(int i=0;i<ALL;i++) {
         if(i==self.me || i==20) { assert(n.both[i]==0 && n.doubt_v[i]==0); continue; }
         const Seen& w=m.sees.who[i]; const float t=now-w.at, c=carries(t), f=1-c/KEEPS;
@@ -71,6 +74,35 @@ static void forecast_covariance() {
     assert(uncertain.rush[1]>precise.rush[1] && uncertain.rush[2]<precise.rush[2]);
     std::cout<<"Near pressure "<<1-precise.rush[1]<<" -> "<<1-uncertain.rush[1]<<", distant "<<1-precise.rush[2]<<" -> "<<1-uncertain.rush[2]<<" (same geometry)\n";
     std::cout << "Forecast covariance: unchanged present means; exact marginal and rebasing checks passed\n";
+}
+// Goalkeeper memory: compare role evidence against the actual retained visual
+// estimate, not an artificially teleported future Scene.
+static void keeper_role_memory() {
+    for (int side : {-1,1}) for (int who : {0,SIDE}) {
+        Mind m; begin(m,1); m.started=true; m.side_on_ball=side;
+        m.sees.ball_x=who?80:25; m.sees.ball_y=24; m.sees.ball_seen=60; m.sees.ball_at=60;
+        m.sees.ball_doubt=.01f;
+        m.sees.playing[who]=true; m.sees.playing[5]=true;
+        Self self{}; self.me=5; self.x=52; self.y=34; TeamPlan team{};
+        const Point role=keeps_goal(25,24,(who==0)==(side>0));
+        const float supposed=who?LONG-role.x:role.x, old=who?72:33;
+        const auto estimate=[&](float variance,float at,float clear) {
+            m.sees.who[who]={old,35,0,0,at,variance,0,0};
+            m.sees.clear[who]=clear;
+            Now n{}; place_everyone(m,self,team,60,n);
+            assert(m.sees.who[who].x==old && m.sees.who[who].doubt==variance);
+            assert(n.doubt[who]>=0 && n.doubt_v[who]>=0 && n.doubt[who]*n.doubt_v[who]+1e-5f>=n.both[who]*n.both[who]);
+            return n;
+        };
+        const Now stale=estimate(.01f,0,0), recent=estimate(.01f,60,60), peripheral=estimate(.01f,60,0);
+        assert(std::fabs(stale.x[who]-supposed)<1 && stale.doubt[who]>0);
+        assert(std::fabs(recent.x[who]-old)<.1f && std::fabs(peripheral.x[who]-old)<.1f);
+        assert(recent.x[who]==peripheral.x[who] && recent.doubt[who]==peripheral.doubt[who]);
+        const Now reachable=estimate(100,60,60); assert(std::fabs(reachable.x[who]-old)<=10.0001f);
+        m.sees.in_hands=who; const Now held=estimate(100,60,0); assert(held.x[who]==old && held.doubt[who]==100); m.sees.in_hands=NOBODY;
+        m.sees.restart=1; m.sees.taker=who; const Now restart=estimate(100,60,0); assert(restart.x[who]==old); m.sees.restart=0;
+        std::printf("Keeper memory %d %d: recent %.2f, stale %.2f, role %.2f, peripheral %.2f\n",side,who,recent.x[who],stale.x[who],supposed,peripheral.x[who]);
+    }
 }
 // An unrelated player's accepted or exact look cannot advance physical execution luck.
 static void world_random_sources() {
@@ -712,6 +744,7 @@ int main() {
     reference_extensions();
     world_random_sources();
     forecast_covariance();
+    keeper_role_memory();
     reaffirmed_intention();
     int low_errors=0, high_errors=0, strong_wins=0, changed_epoch=0;
     for (uint32_t seed=1;seed<=1024;seed++) {
