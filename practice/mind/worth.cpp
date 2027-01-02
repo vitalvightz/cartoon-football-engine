@@ -27,6 +27,51 @@ Point keeps_goal(float bx, float by, bool ours) {
 
 // Fitted to 107 real shots: agrees with a professional chance model (r = .73) at every distance (practice/README.md).
 constexpr float SHOT_RANGE = 38;
+// Existing shot protection is a smooth probability of a keeper reaching a ray.
+// Evaluate it over uncertain position rather than treating the forecast mean as certain.
+// Integral of a normal over a finite interval; opposite tails avoid cancellation.
+static double normal_part(double from, double to) {
+    constexpr double inv_sqrt2 = .7071067811865475244;
+    if (from >= 0) return .5*(std::erfc(from*inv_sqrt2)-std::erfc(to*inv_sqrt2));
+    return .5*(std::erfc(-to*inv_sqrt2)-std::erfc(-from*inv_sqrt2));
+}
+static double keeper_width(double along) { return 1+std::clamp((along/24-.24)*6, 0., 1.6); }
+// The old logistic kernel is P(radius >= |offset|), with a logistic radius
+// centred on the existing reach and scale .5 m. Integrate the probability
+// of being inside each radius. Two-point Gauss-Legendre on either side of
+// and across the mean offset's one-SD band resolves the sharp transition
+// continuously even as the positional variance approaches zero.
+static double uncertain_width(double off, double cover, double sd) {
+    auto cdf = [](double x) { return 1/(1+std::exp(-x/.5)); };
+    const double u[] = {cdf(-cover), cdf(std::max(0.,off-sd)-cover), cdf(off+sd-cover), 1};
+    double sum = 0;
+    for (int i=0; i<3; ++i) {
+        const double half = (u[i+1]-u[i])*.5, mid = (u[i+1]+u[i])*.5;
+        if (half <= 0) continue;
+        for (double q : {mid-half/std::sqrt(3.), mid+half/std::sqrt(3.)}) {
+            const double radius = cover+.5*std::log(q/(1-q));
+            sum += half*normal_part((-radius-off)/sd,(radius-off)/sd);
+        }
+    }
+    return sum;
+}
+// The reach grows linearly with flight time until capped. Use exact mass in
+// each of the original ray/reach intervals; only the changing-width interval
+// needs its conditional mean arrival position. No extra risk or movement model.
+static double uncertain_keeper(double along, double off, double len, double sd) {
+    const double end = len+1;
+    const double edge[] = {.3, std::min(end,24*.24), std::min(end,24*(.24+1.6/6)), end};
+    double sum = 0;
+    for (int i=0; i<3; ++i) {
+        if (edge[i+1] <= edge[i]) continue;
+        const double lo=(edge[i]-along)/sd, hi=(edge[i+1]-along)/sd;
+        const double mass=normal_part(lo,hi); if (mass <= 0) continue;
+        double at=(edge[i]+edge[i+1])*.5;
+        if (i==1) at=std::clamp(along+sd*(std::exp(-.5*lo*lo)-std::exp(-.5*hi*hi))*.3989422804014326779/mass,edge[i],edge[i+1]);
+        sum+=mass*uncertain_width(off,keeper_width(at),sd);
+    }
+    return std::clamp(sum,0.,1.);
+}
 static float shot_at(const Scene& s, float x, float y, float finishing, float hurry, float* at, int end) {
     float d = far(x, y, LONG, MIDDLE); if (at) *at = MIDDLE; if (d > SHOT_RANGE) return 0;
     float angle = .12f+.24f*(1-finishing)+.10f*hurry, best = 0;       // how far a shot in a match strays: a moving ball, a run, a man on him
@@ -38,6 +83,10 @@ static float shot_at(const Scene& s, float x, float y, float finishing, float hu
         float open = 1;
         for (int i = SIDE; i < end; i++) {
             float along = ((s.x[i]-x)*dx+(s.y[i]-y)*dy)/len, off = std::fabs((s.x[i]-x)*dy-(s.y[i]-y)*dx)/len;
+            if (i == SIDE && s.x[i] > -50 && s.unsure[i] > 0) {
+                const double sd = std::sqrt(double(s.unsure[i]))*(len-1e-3f)/len;
+                if (sd > 0) { open *= 1-.8f*float(uncertain_keeper(along,off,len,sd)); continue; }
+            }
             if (along < .3f || along > len+1) continue;
             float has = along/24;                                       // s before it is level with him
             float covers = i == SIDE ? 1.f+clamp((has-.24f)*6, 0, 1.6f) : .5f+clamp((has-NOTICE)*2, 0, .8f);
