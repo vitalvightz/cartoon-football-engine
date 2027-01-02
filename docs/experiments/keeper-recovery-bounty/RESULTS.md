@@ -1,6 +1,6 @@
 # Bounty #2 — independently audited keeper recovery
 
-Candidate `bb02ee7f2f335d22287df36d6facc8c6bab0bde6`, PR #183, exact base `a934f5211ffa5f46b18019eb8e750d0733966670`. Current runtime untouched. Bounty #1 separate branch affects shared tackle valuation; if both retained, validate combined before merge.
+Candidate `bb02ee7f2f335d22287df36d6facc8c6bab0bde6`, PR #183, exact base `a934f5211ffa5f46b18019eb8e750d0733966670`. Historical audit snapshot: Mainn was unchanged while the candidate was tested. Bounty #1 was then separate; see the combined-gate record for completed post-merge validation.
 
 ## Source, mechanism and limits
 
@@ -22,9 +22,9 @@ No source result filtering after eligibility; 55 complete German source passages
 
 Adverse source #4 at 7.875s: same actor perceives opponent keeper x101.79, direct sight 7.875s old (memory variance 14.27m²); actual GK x93.85 and .15s later x93.67. Candidate x101.88 vs baseline nominal x90.37; actual forecast error 3.31→8.22m. Both choose same pass, gain .000947→.000951. Other adverse #2 at20.483s stale sight11.22s error1.35→3.39m, same movement choice. This demonstrates existing uncertainty limitation (shot_at sees point estimate, does not integrate individual keeper positional uncertainty explicitly), but these cases are far from opponent goal and no harmful shot choice demonstrated. Do not add arbitrary confidence blend or revert to teleport because stale perception happened to be wrong. Reopen if match tracing shows recurrent material near-goal opportunity misvaluation caused by an old sighting instead of physical recovery itself. Case14 shows correctness with observed evidence, not guaranteed perfect judgement.
 
-## Pending wider gates
+## Original wider-gate plan (historical)
 
-Reuse root's exact fresh a934f521 320-match base seed list 8600001–8600320, symmetric 4-3-3, level75, 120s. Candidate exact same seed starts. Extra keeper-shot geometry/save/catch records needed on first predeclared 40 common seeds only; no redundant complete baseline batch. Full affected regressions and 110% fixed 4859ec6 cost gate pending serialized compute schedule. No merge or acceptance until independent review.
+Reuse root's exact fresh a934f521 320-match base seed list 8600001–8600320, symmetric 4-3-3, level75, 120s. Candidate exact same seed starts. Extra keeper-shot geometry/save/catch records needed on first predeclared 40 common seeds only; no redundant complete baseline batch. At this audit-planning checkpoint, affected regressions and the fixed 110% 4859ec6 gate were pending; their completed results follow below.
 
 Exact candidate GitHub CI: Sandbox 65 tests/245.957s passed plus wasm build ([run](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/53242244545)). Engine 13 non-unit jobs passed; unit test report 697, eight known failures/eight known errors and seven expected failures; comparison says 16 baseline, **zero new/changed, zero no longer reported**, no removed/added/skipped/changed expectations ([run](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/53242244569)). Independent targeted native and 144 symmetry already passed locally; no redundant local 65-test rerun.
 
