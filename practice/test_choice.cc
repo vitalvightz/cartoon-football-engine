@@ -401,7 +401,71 @@ static void absent_defender_no_pressure() {
     assert(absent.hurried()==same.hurried());
     std::cout<<"Absent defender contributes neutral pressure; actual uncertain players keep prior\n";
 }
+// The intended run is continuous through late contact. A single conditional
+// defender position must account for both his pressure and the slot he vacates.
+static void movement_consequences() {
+    Self observer{};
+    observer.me=2; observer.x=32; observer.y=41; observer.legs=ORDINARY;
+    Way run(observer,55,41,.6f);
+    float x,y,v,late_x,late_y,late_v;
+    run.at(observer,0,2.5f,x,y,v);
+    run.at(observer,1,2.5f,late_x,late_y,late_v);
+    assert(x==late_x && y==late_y && v==late_v && x>run.x[1] && x<=55);
+    Way stay(observer,32,41,.35f);
+    stay.at(observer,0,2.5f,x,y,v);
+    assert(x==32 && y==41 && v==0);
+    Mind m; begin(m,1); m.sees.playing[3]=true;
+    Now n{}; TeamPlan team{}; Scene scene{};
+    scene.holder=7; scene.ball_x=70; scene.ball_y=23;
+    team.without.dy[3]=-11;
+    auto jobs=[&](float mate_y) {
+        scene.x[SIDE+3]=LONG-32; scene.y[SIDE+3]=WIDE-mate_y;
+        return Places(m,observer,team,n,false,{32,41},&scene);
+    };
+    auto central=jobs(30), shifted=jobs(41);
+    assert(central.near[3]==0 && shifted.near[2]==0);
+    // The other role is eleven metres away. Clipping this to one
+    // nominal gap would hide the cost of leaving it even further away.
+    assert(shifted.near[3]==121);
+    assert(shifted.left_open(32,30)<shifted.left_open(32,41));
+    // One compatible screen can protect both. No exclusive task assignment.
+    auto between=jobs(35);
+    assert(between.near[3]==25 && between.near[2]==36);
+    // A future claim is different from the observed geometry above.
+    // Both the keeper recovery integrator and the route arrival estimate
+    // put the distant role out of reach in this early picture.
+    scene.since=AHEAD[1]; scene.late=AHEAD[1]-AHEAD[0];
+    float speed=0, progress=0;
+    for(int i=0;i<3;++i) run_on(scene.since/3,observer.legs,observer.legs.top,speed,progress);
+    const float arrival=soon(32,41,0,0,32,30,observer.legs.top,observer.legs.accel);
+    assert(progress<11 && arrival>scene.since);
+    auto early=jobs(41);
+    assert(early.near[3]==121 && early.unavoidable[3]==121);
+    Point start{32,41}, partial{32,39};
+    assert(early.left_open(32,41-progress,&start)==early.kept);
+    printf("partial %.10f vs %.10f, progress %.6f\n",early.left_open(32,41-progress,&partial),shifted.left_open(32,39),progress);
+    assert(std::abs(early.left_open(32,41-progress,&partial)-shifted.left_open(32,39))<1e-6f);
+    assert(early.left_open(32,41-progress)==shifted.left_open(32,41-progress));
+    assert(early.costs(false,32,48)==shifted.costs(false,32,48));
+    // Existing cover and actual marking remain shared, including when
+    // a defender covers two jobs. Nothing is added to a teammate's gap.
+    auto shared=jobs(35);
+    assert(shared.near[3]==25 && shared.near[2]==36);
+    assert(jobs(30).unavoidable[3]==0);
+    scene.since=arrival; scene.late=arrival-AHEAD[0];
+    auto reachable=jobs(41);
+    assert(reachable.unavoidable[3]==0);
+    assert(reachable.left_open(32,30)==shifted.left_open(32,30));
+    assert(reachable.left_open(32,30)<reachable.kept);
+    m.sees.playing[3]=false;
+    auto alone=jobs(30);
+    assert(alone.near[3]==1e6f);
+    // No phantom teammate at ten metres when everyone is beaten.
+    assert(alone.left_open(32,55)<alone.left_open(32,60));
+}
+
 int main() {
+    movement_consequences();
     absent_defender_no_pressure();
     absent_defender_not_forecast();
     responsibility_evidence();
