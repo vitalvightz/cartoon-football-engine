@@ -58,6 +58,30 @@ evidence: a limit may rest on them only for what happens within about 20 m of th
 
 The [positional coaching method](POSITIONAL_COACHING.md) is the default for developing individual players **after** their foundational 46-point positional inventory. Do not treat teaching a full-back to identify a useful overlap as if it were a new psychological model requiring statistical proof of improved team results. Equally, a few scripted-looking movements cannot establish reliable intelligence.
 
+### Scenario diversity: test football, not seed counts
+
+Applies to both coaching and shared-brain scenario batches. **Vary the football situation before increasing repetitions.** A thousand seeds from one start measure consistency in that situation, not breadth of football understanding.
+
+- Choose the relevant scenario families and the football cues that should change the decision before running. Use professional learning passages and human-designed coaching drills, including their documented variations, for football realism; use artificial starts for labelled causal or calculation drills, not as substitutes for professional evidence.
+- Within each family use genuinely different feasible starts: positions and distances, moving players and ball, direction/speed and orientation, pressure, cover, available threats, abilities and tactics where relevant. Mirror flanks for symmetry; mirrors, changed seeds and baseline/candidate copies are not new football problems. Include cases where the desired action is wrong, difficult boundary cases and previously unused learning starts. Preserve independent decisions and ordinary imperfect perception.
+- Use paired identical starts and seeds before/after changes. Run headless in the existing parallel C++ practice runner, typically 4–10 seconds of live play (at least 4 for coaching; extend until the relevant consequence/recovery is visible). A shorter isolated calculation check is fine but is not a complete football passage. Show representative successes, failures and opposite cases against relevant professional references; inspect the player's understanding as well as the outcome.
+- Give one compact coverage summary with the results: scenario families, distinct starting situations (mirrors/repeats identified), seeds, builds, total runs and eligible opportunities. Judge breadth by the situations covered, not the total runs. No fixed quota, extra reporting process or mandatory rendering of every run; stop repeating a start when further seeds add little.
+
+**Defending example (illustrative, not a quota):** for broad GK–CDM defending, cover different problems rather than repeatedly spawning one stationary free attacker.
+
+| Football situation | What should vary / what to watch |
+|---|---|
+| 1v1 and containment | Carrier speed/direction, defender distance and momentum; when to press, jockey or delay |
+| Central through ball | Moving runner, passer pressure, line height, goalkeeper position; when to drop, intercept or hold |
+| Wide attack and overlap | Winger, overlapping runner and full-back/CB cover; when to engage or hand over |
+| Switch of play and far-post threat | Ball travelling across the pitch, weak-side attacker, recovery speed; when to tuck or widen |
+| Counterattack and recovery | Turnover, moving attackers and recovering defenders/CDM; prioritise reachable dangerous space |
+| Cross or cutback | Delivery and runners, goalkeeper/defender responsibility; anticipate the danger without claiming unvalidated aerial execution |
+| Numerical overload | 2v1/3v2, teammate availability, open lanes; avoid duplicate or impossible coverage |
+| Settled defence | Carrier contained, dangerous runner already covered, no credible threat; hold shape rather than chase |
+
+For example, 8 relevant families × 50 genuinely distinct, source-backed starts × 5 seeds × 2 builds = 4,000 runs covering 400 starts, if that many useful starts exist. By contrast, 1 artificial layout + its mirror × 500 seeds × 2 builds = 2,000 runs covering one football problem. The latter may isolate a fault but cannot establish broad defending competence. Use fewer families for a narrow lesson; add variety before seeds. Preserve the match-first requirements below for broad runtime changes, reserved-data locks, regressions and fixed CPU ceiling.
+
 ### Individual positional coaching (default)
 
 1. **Set the lesson.** State the responsibility in football language and a clear case when *not* to perform it. Read the relevant position specification, existing brain map, code and previous experiments; no repeat of a completed 46-item audit.
