@@ -171,18 +171,57 @@ static float ours_leads(const Now& n, bool with_me) {
     return with_me && n.first_me < n.first_mates ? leads(n.first_me, n.first_them, n.them_at_mine, std::min(n.me_at_him, n.mates_at_him)) : leads(n.first_mates, n.first_them, n.them_at_his, with_me ? std::min(n.me_at_him, n.mates_at_him) : n.mates_at_him);
 }
 // Who gets to the ball first, as far as he can tell.
-static void race(const Mind& m, const Self& s, Now& n) {
+static void race(Mind& m, const Self& s, Now& n, float now, bool new_ball) {
     const Point ball{m.sees.ball_x, m.sees.ball_y}; n.t_me = n.t_mates = n.t_them = n.t_caller = 9; n.mate = s.me ? 0 : 1; n.theirs = SIDE; n.mine = n.his = n.him = ball; n.first_me = n.first_mates = n.first_them = 9; float near[2] = {99, 99};
     bool passed = m.holder == NOBODY && std::hypot(m.sees.ball_vx, m.sees.ball_vy) > 4;     // whoever kicked it didn't mean it for himself
     const Path way = path(m.sees, s.rated.anticipation);
+    if (new_ball || m.holder != NOBODY || m.sees.restart) for (auto& prior : m.collecting) prior = {};
     for (int i = 0; i < ALL; i++) {
         if (!m.sees.playing[i] || i < SIDE && i != s.me && m.beyond[i] > .5f) continue;        // a mate who may well not touch it isn't one to leave it to
         const float left = passed && i == m.last ? LEFT_TO_ME : 0; Point at; float there = 99, got = meets(m.sees, way, n.x[i], n.y[i], n.vx[i], n.vy[i], i == s.me ? s.legs : ORDINARY, s.rated.anticipation, at, &there)+left, first = std::min(there+left, got), d = far(n.x[i], n.y[i], ball.x, ball.y);
         if (i == s.me) { n.t_me = got; n.first_me = first; n.mine = at; continue; }
+        if (m.holder == NOBODY && !m.sees.restart) {
+            // Physical arrival is possible, not a guarantee of collection.
+            // Seeing the ball still unclaimed contradicts the previous
+            // expectation, even when the collector is outside clear vision. Use the existing race uncertainty.
+            auto& prior = m.collecting[i];
+            if (i == m.sees.calls && i != m.collector_call) prior = {now+got, got, m.sees.clear[i], m.sees.ball_seen, 0};
+            else if (prior.due && m.sees.ball_seen > prior.ball_seen) {
+                const float observed = m.sees.ball_seen;
+                const float overdue = std::max(0.f, observed-prior.due);
+                const float out = out_by(got, n.doubt[i]+m.sees.ball_doubt);
+                // An earlier arrival estimate is evidence of recovery. A
+                // later estimate after the old expected time is evidence of
+                // delay; keep genuine movement uncertainty in that inference.
+                const bool movement_seen = m.sees.clear[i] > prior.seen;
+                if (movement_seen && now+got <= prior.due) prior.due = now+got, prior.delay = 0;
+                else prior.delay = overdue*likely(movement_seen ? got-prior.remaining : 0, out);
+                if (movement_seen) prior.remaining = got, prior.seen = m.sees.clear[i];
+                prior.ball_seen = m.sees.ball_seen;
+            }
+            if (prior.delay > 0) {
+                // A delayed response changes where as well as when he can
+                // reach a moving ball; keep the physical race above distinct.
+                there = 99;
+                got = meets(m.sees, way, n.x[i], n.y[i], n.vx[i], n.vy[i], ORDINARY,
+                            s.rated.anticipation, at, &there, prior.delay, i % SIDE == 0)+left;
+                first = std::min(there+left, got);
+            }
+        }
         if (i == m.sees.calls) n.t_caller = first;
         bool them = i >= SIDE; float& t = them ? n.first_them : n.first_mates;
         if (first < t || (first == t && d < near[them])) { t = first; (them ? n.t_them : n.t_mates) = got; near[them] = d; (them ? n.theirs : n.mate) = i; (them ? n.him : n.his) = at; }
     }
+    if (m.holder == NOBODY && !m.sees.restart) {
+        // Only someone we actually expected to collect is owed a prediction,
+        // not every player who could theoretically reach the same ball.
+        for (int i : {n.mate, n.theirs}) {
+            const float t = i < SIDE ? n.t_mates : n.t_them;
+            auto& prior = m.collecting[i];
+            if (!prior.due && t < 9) prior = {now+t, t, m.sees.clear[i], m.sees.ball_seen, 0};
+        }
+    }
+    m.collector_call = m.sees.calls;
     const float when = std::min({n.t_me, n.t_mates, n.t_them, 3.f}); n.out = out_by(when, lands_in(m.sees) > .1f ? GOES*when*when*when : 0); n.start = passed ? m.last < SIDE ? NOTICE : -NOTICE : 0;
     n.them_at_mine = n.them_at_his = n.me_at_him = n.mates_at_him = 99; if (m.holder != NOBODY) return;
     float at_his = 0, at_him = 0;       // a ball that has run out is met a while after it crossed the line
@@ -190,9 +229,20 @@ static void race(const Mind& m, const Self& s, Now& n) {
         Point b = ball_ahead(m.sees, t, s.rated.anticipation); if (b.x > 0 && b.x < LONG && b.y > 0 && b.y < WIDE) continue;
         const bool us = m.last >= SIDE; if (t+OUT_OF_PLAY < (us ? n.t_mates : n.t_them)) (us ? n.t_mates : n.t_them) = (us ? n.first_mates : n.first_them) = t+OUT_OF_PLAY, (us ? at_his : at_him) = OUT_OF_PLAY, (us ? n.his : n.him) = Point{clamp(b.x, 0, LONG), clamp(b.y, 0, WIDE)}; break;
     }
-    auto there = [&](int i, Point at) { return !m.sees.playing[i] || passed && i == m.last ? 99 : soon(n.x[i], n.y[i], n.vx[i], n.vy[i], at.x, at.y, i == s.me ? s.legs.top : ORDINARY.top, i == s.me ? s.legs.accel : ORDINARY.accel); };
-    for (int i = SIDE; i < ALL; i++) { if (n.first_me < n.first_them) n.them_at_mine = std::min(n.them_at_mine, there(i, n.mine)); if (n.first_mates < n.first_them) n.them_at_his = std::min(n.them_at_his, there(i, n.his)+at_his); }
-    if (n.first_them <= std::max(n.first_me, n.first_mates)) for (int i = 0; i < SIDE; i++) { float& t = i == s.me ? n.me_at_him : n.mates_at_him; t = std::min(t, there(i, n.him)+at_him); }
+    auto there = [&](int i, Point at, float met) {
+        if (!m.sees.playing[i] || passed && i == m.last) return 99.f;
+        const Legs& legs = i == s.me ? s.legs : ORDINARY;
+        const float direct = soon(n.x[i], n.y[i], n.vx[i], n.vy[i], at.x, at.y, legs.top, legs.accel);
+        // The loser can respond to the new holder without still waiting for
+        // his old expected collection. Before that event use the same
+        // observed/coasting response delay as for his arrival at the ball.
+        const float delay = i == s.me ? 0 : std::min(m.collecting[i].delay, met);
+        if (delay <= 0 || direct == 0) return direct;
+        return delay+soon(n.x[i]+n.vx[i]*delay, n.y[i]+n.vy[i]*delay,
+                          n.vx[i], n.vy[i], at.x, at.y, legs.top, legs.accel);
+    };
+    for (int i = SIDE; i < ALL; i++) { if (n.first_me < n.first_them) n.them_at_mine = std::min(n.them_at_mine, there(i, n.mine, n.t_me)); if (n.first_mates < n.first_them) n.them_at_his = std::min(n.them_at_his, there(i, n.his, n.t_mates)+at_his); }
+    if (n.first_them <= std::max(n.first_me, n.first_mates)) for (int i = 0; i < SIDE; i++) { float& t = i == s.me ? n.me_at_him : n.mates_at_him; t = std::min(t, there(i, n.him, n.t_them)+at_him); }
 }
 
 // The existing movement-option integrator: gain ground with the legs, not by
@@ -1065,10 +1115,10 @@ bool think(Mind& m, const Self& s, const TeamPlan& team, float now, Shout& shout
     if (holder != NOBODY) m.last = holder;
     if (side != m.side_on_ball) { m.side_on_ball = side; m.turned_over_at = now; }
     if (p.ball_new || holder != NOBODY) p.calls = NOBODY;       // that shout was for another ball
-    m.holder = holder; p.ball_new = false; bool look_again = p.surprised; p.surprised = false;
+    const bool new_ball = p.ball_new; m.holder = holder; p.ball_new = false; bool look_again = p.surprised; p.surprised = false;
     if (!news && !look_again && now < m.think_at) return false;
     if (news) m.doubt = W.sure;                               // something happened: he looks at it afresh
-    race(m, s, n);
+    race(m, s, n, now, new_ball);
     if (holder == NOBODY && m.side_on_ball == 0) m.side_on_ball = std::min(n.first_me, n.first_mates) < n.first_them ? 1 : -1;
     p.ball_met = holder == NOBODY ? now+std::min({n.t_me, n.t_mates, n.t_them})-.3f : now;
     { const Point p = belongs(m, s, team, n, m.side_on_ball > 0); m.place_x = p.x; m.place_y = p.y; }
