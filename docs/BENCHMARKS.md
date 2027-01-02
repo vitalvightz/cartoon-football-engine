@@ -4,15 +4,15 @@ Use [testing rules](TESTING_STANDARD.md) for acceptance policy, [attribute calib
 
 ## Latest verified measurements
 
-Snapshot updated for merged #183 and #184 practice brain on 2 January 2027; other dated checkpoints below remain historical.
+Snapshot updated for accepted #185 practice brain on 2 January 2027; other dated checkpoints below remain historical.
 
 | Area | Latest recorded checkpoint | Status / limits |
 |---|---|---|
-| Practice brain cumulative computing | #183 + #184 merged (5e0ea92): fixed 69.128 s, same-session #184 73.111 s (105.76%), combined 74.482 s (107.75%) | Passes fixed 110%; 96 interleaved 25 s starts/version. [Combined gate](experiments/keeper-recovery-bounty/COMBINED-GATE.md). Prior standalone #184 102.9% in a separate session; do not add ratios. |
-| Practice regression | #183 + #184: 65/65 including native tackle chronology and recovery symmetry/possession checks | [Sandbox CI](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/53249064846); WASM/browser build passed. |
+| Practice brain cumulative computing | #185: fixed 66.193s, Mainn 69.823s (105.48%), uncached 72.896s (110.13%), cached 70.576s (106.62%) | Passes fixed 110%; 96 interleaved 25s starts/version. 3.18% whole thinking CPU saving vs uncached. [Evidence](experiments/shooting-uncertainty-bounty/README.md). [Prior #183/#184 gate](experiments/keeper-recovery-bounty/COMBINED-GATE.md). |
+| Practice regression | #185: 65/65; 320/320 cached summaries and all recorded parity traces exact | [Sandbox CI](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/53253883532); WASM/browser passed. |
 | Practice RNG split (#147 merged) | 99.5% of tenth reference; refreshed Mainn 100.3%; 65/65 local practice tests | 110% gate passes; #146 on same split 99.0%, 65/65, held because median judgement unresolved. [Independent evidence](experiments/world-rng-isolation/README.md). |
 | Reaffirmed intention (historical pre-merge checkpoint) | 65/65 both variants, CPU 96.5% (refreshed Mainn 97.2%), #146+reaffirm 99.7% | [Full gate and paired evidence](experiments/persistence-reaffirmation/README.md); median scale/forecast and clearance were open at that checkpoint; see the roadmap for current status. |
-| Detailed engine | #183 + #184: 697 tests, eight existing failures, eight existing errors, seven expected failures; all 13 non-unit jobs passed | Exact base comparison: 0 new/changed, 0 removed, no lost tests. [Engine CI](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/53249064716); [known failures](KNOWN_TEST_FAILURES.md) |
+| Detailed engine | #185: 697 tests, eight existing failures, eight existing errors, seven expected failures; all 13 non-unit jobs passed | Exact base comparison: 0 new/changed, 0 removed, no lost tests. [Engine CI](https://github.com/vitalvightz/cartoon-football-engine/actions/runs/53253883446); [known failures](KNOWN_TEST_FAILURES.md) |
 | Physical locomotion | [Phase 1A report](PHASE_1A_LOCOMOTION.md#where-phase-1a-stands) | 5 m split, sandbox braking and turning remain open; body work paused. Earlier B1–B8 results retained [here](history/testing/PHYSICAL_BENCHMARK_HISTORY.md#results-2026-12-23). |
 | Practice locomotion | See P1–P6 below (28 Dec checkpoint) | These are measurements of the simplified practice pitch, not the detailed body; subsequent leg judgement changes are in the [movement evidence](history/testing/PASSING_AND_MOVEMENT.md#what-he-believes-about-his-own-legs-practice-pitch-72-83-84). |
 | Match statistics and ratings | [Statistics audit](MATCH_STATISTICS_AUDIT.md), [PlayerRank validation](PLAYER_RATING_VALIDATION.md) | Recording evidence is separate from realism; R1–R6 below are the dated external validation, not live rating replacement. |
