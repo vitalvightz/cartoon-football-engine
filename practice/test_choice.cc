@@ -516,7 +516,45 @@ static void keeper_shot_cache_exact() {
     std::puts("Keeper lane memo: exact with fresh evaluation after outfield/keeper moves, undo, variance and ball-location changes");
 }
 
+// Compare the same sprint as ordinary movement and loose-ball pursuit.
+// The teammate wins our race. Vary only the team lead through both
+// scene-pruning bands and the middle where both outcomes are evaluated.
+static void shared_recovery_value() {
+    for (float start : {-.23f, 0.f, .23f}) {
+        Mind m; begin(m,31); m.started=true; m.side_on_ball=-1;
+        m.sees.ball_x=32; m.sees.ball_y=34;
+        m.doing={Kind::go,NOBODY,32,34,1};
+        Self s{}; s.me=2; s.x=14; s.y=33; s.legs=ORDINARY; s.knows=1;
+        s.rated={.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f};
+        TeamPlan team{}; team.plan={.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f};
+        Now n{};
+        for (int i=0;i<ALL;i++) {
+            m.sees.playing[i]=true; n.doubt[i]=.3f;
+            n.x[i]=i<SIDE?20+3*i:42+2*(i%SIDE); n.y[i]=10+5*(i%SIDE);
+        }
+        n.x[s.me]=s.x; n.y[s.me]=s.y;
+        n.mate=5; n.theirs=SIDE+5;
+        n.x[n.mate]=29; n.x[n.theirs]=35;
+        n.mine=n.his=n.him={32,34};
+        n.first_me=n.t_me=n.me_at_him=3;
+        n.first_mates=n.first_them=n.t_mates=n.t_them=n.mates_at_him=n.them_at_his=1;
+        n.start=start; n.out=.1f;
+        Notes notes{}; Shout shout{};
+        without_it(m,s,team,n,1,shout,&notes,false);
+        const Option *run=nullptr, *chase=nullptr;
+        for (int i=0;i<notes.n;i++) {
+            const Option& q=notes.options[i];
+            if (q.kind==Kind::go && q.x==32 && q.y==34 && q.pace==1) run=&q;
+            if (q.kind==Kind::win) chase=&q;
+        }
+        assert(run && chase);
+        assert(std::fabs(run->gain-chase->gain)<1e-6f);
+        assert(std::fabs(run->effort-chase->effort)<1e-6f);
+    }
+}
+
 int main() {
+    shared_recovery_value();
     keeper_shot_cache_exact();
     goalkeeper_shot_uncertainty();
     tackle_outcomes();

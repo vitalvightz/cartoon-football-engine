@@ -655,15 +655,22 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
     if (!m.sees.restart && m.sees.in_hands == NOBODY) {
         if (loose) {        // go and get it
             if (n.t_me < 8) {
-                Imagined go_in = im; go_in.worth_it[0] = p_with > .05f; go_in.worth_it[1] = p_with < .95f;
-                for (int h = 0; h < 2; h++) {
-                    go_in.at[0][h].imagine(n.first_me < n.first_mates ? moment(m, n, s.me, AHEAD[h], s.me, n.mine, n.t_me) : moment(m, n, s.me, AHEAD[h], ours, n.his, n.t_mates), im.taste[0]);
-                    if (!im.worth_it[1]) go_in.at[1][h].imagine(moment(m, n, s.me, AHEAD[h], theirs, n.him, n.t_them), im.taste[1]);
-                }
                 const Way way(s, n.mine.x, n.mine.y, 1);
                 Outcome result{};
                 result.possession = p_with;
-                result.gain = imagine(go_in, s, way, p_with, nullptr, result.held); if (m.doing.kind == Kind::win) current = k;
+                // If the same teammate recovers with the same odds, compare
+                // every run against the same possession and coverage scenes.
+                if (n.first_mates <= n.first_me && p_with == p_without) {
+                    result.gain = imagine(im, s, way, p_with, nullptr, result.held);
+                } else {
+                    Imagined go_in = im; go_in.worth_it[0] = p_with > .05f; go_in.worth_it[1] = p_with < .95f;
+                    for (int h = 0; h < 2; h++) {
+                        go_in.at[0][h].imagine(n.first_me < n.first_mates ? moment(m, n, s.me, AHEAD[h], s.me, n.mine, n.t_me) : moment(m, n, s.me, AHEAD[h], ours, n.his, n.t_mates), im.taste[0]);
+                        if (!im.worth_it[1]) go_in.at[1][h].imagine(moment(m, n, s.me, AHEAD[h], theirs, n.him, n.t_them), im.taste[1]);
+                    }
+                    result.gain = imagine(go_in, s, way, p_with, nullptr, result.held);
+                }
+                if (m.doing.kind == Kind::win) current = k;
                 Option get = weigh(Kind::win, n.mine.x, n.mine.y, 1, way, result); const float lose_out = 1-likely(leads(n.first_me, n.first_them, n.them_at_mine, n.me_at_him)+n.start, n.out)*likely(n.first_mates-n.first_me);
                 get.worth += get.price*(1-lose_out); get.price *= lose_out; add(get, meet);       // being out of his place costs him nothing if he gets it himself, before them and before his mates: once he has it he isn't charged for it either
             }
