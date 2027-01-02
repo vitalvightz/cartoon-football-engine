@@ -1,0 +1,75 @@
+diff --git a/practice/mind/think.cpp b/practice/mind/think.cpp
+index 417ec44..514543f 100644
+--- a/practice/mind/think.cpp
++++ b/practice/mind/think.cpp
+@@ -1 +1,2 @@
++#include <cstdio>
+ // Deciding. He imagines each thing he could do, what others would do about it, and how good that moment is for his side.
+@@ -738,2 +739,35 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
+     }
++    // Re-score only the meet option, using the same path (no go target clamp).
++    // Re-run the real chooser with the same draws and incoming commitment.
++    if (loose && n.first_mates <= n.first_me && p_with == p_without) {
++        for (int j=0;j<k;j++) if (slots[j] == meet) {
++            const Way way(s,n.mine.x,n.mine.y,1);
++            Outcome shared{};
++            shared.possession=p_with;
++            shared.gain=imagine(im,s,way,p_with,nullptr,shared.held);
++            Option q=weigh(Kind::win,n.mine.x,n.mine.y,1,way,shared);
++            const float price=q.price;
++            const float lose=1-likely(leads(n.first_me,n.first_them,n.them_at_mine,n.me_at_him)+n.start,n.out)*likely(n.first_mates-n.first_me);
++            q.worth+=price*(1-lose);
++            q.price*=lose;
++            Mind copy=m;
++            Option options[48];
++            std::copy(o,o+k,options);
++            options[j]=q;
++            Option pick=choose(copy,options,slots,k,choice_spread(options,k),Draw::movement,
++                               m.side_on_ball>0?r.off_the_ball:r.positioning,.12f,current,now,nullptr);
++            Mind original=m;
++            Option prior=choose(original,o,slots,k,choice_spread(o,k),Draw::movement,
++                                m.side_on_ball>0?r.off_the_ball:r.positioning,.12f,current,now,nullptr);
++            std::fprintf(stderr,"event %.4f %d %.8f %.8f %d %d %.8f %.8f\n",
++                now,s.me,p_with,q.worth-o[j].worth,prior.kind==Kind::win,pick.kind==Kind::win,
++                q.gain-o[j].gain,q.price-o[j].price);
++            if ((s.me == 8 && std::fabs(now-51.4333f)<.001f) ||
++                (s.me == 6 && std::fabs(now-51.45f)<.001f) ||
++                (s.me == 6 && std::fabs(now-54.4583f)<.001f) ||
++                (s.me == 2 && std::fabs(now-54.5917f)<.001f))
++                std::fprintf(stderr,"%.4f %d shared %.8f %.8f %.8f %.8f %.8f %s\n",
++                now,s.me,shared.gain,price,q.price,q.effort,q.worth,pick.kind==Kind::win?"win":"go");
++        }
++    }
+     const float spread = choice_spread(o, k);
+@@ -751,2 +785,31 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
+     shout.mine = best.kind == Kind::win && loose;
++    // Selected baseline decisions only. Do not offer probes to the chooser.
++    if (shout.mine && ((s.me == 8 && std::fabs(now-51.4333f)<.001f) ||
++                       (s.me == 6 && std::fabs(now-51.45f)<.001f) ||
++                       (s.me == 6 && std::fabs(now-54.4583f)<.001f) ||
++                       (s.me == 2 && std::fabs(now-54.5917f)<.001f))) {
++        auto report = [&](const char* label, Option q) {
++            Way way(s,q.x,q.y,q.pace);
++            const bool defence = im.worth_it[1];
++            im.worth_it[1] = false;
++            const float attack = imagine(im,s,way,p_without);
++            im.worth_it[1] = defence;
++            std::fprintf(stderr,"%.4f %d %s %.2f %.2f %.2f %.8f %.8f %.8f %.8f %.8f\n",
++                now,s.me,label,q.x,q.y,q.pace,attack,q.gain-attack,q.price,q.effort,q.worth);
++        };
++        int top = -1;
++        for (int j=0;j<k;j++) if (o[j].kind == Kind::go) {
++            if (top < 0 || o[j].worth > o[top].worth) top = j;
++            if (slots[j] == place) report("place",o[j]);
++        }
++        report("bestGo",o[top]);
++        report("fastGo",go(o[top].x,o[top].y,1));
++        report("same",go(best.x,best.y,1));
++        report("hold",go(s.x,s.y,GEARS[0]));
++        const float d = std::max(1.f,far(n.his.x,n.his.y,0,MIDDLE));
++        for (float pace : {GEARS[2],GEARS[3]})
++            report("cover",go(n.his.x-5*n.his.x/d,n.his.y+5*(MIDDLE-n.his.y)/d,pace));
++        std::fprintf(stderr,"%.4f %d win %.2f %.2f %.2f %.8f %.8f %.8f %.8f %.8f\n",
++            now,s.me,best.x,best.y,best.pace,p_with,best.gain,best.price,best.effort,best.worth);
++    }
+     if (!(m.started && best.kind == m.doing.kind && far(best.x, best.y, m.doing.x, m.doing.y) < .5f)) m.chosen_at = now;

@@ -47,12 +47,11 @@ about 0.067 s before 17 reconsidered. A still frame can overstate persistence.
   combined effect. It does not isolate either contribution or replay
   the later dynamic chase target in World::move.
 
-Next isolate scene inclusion and price separately on identical thoughts.
-Compare the existing coverage forecasts for the alternative runs against
-actual exposed receivers, including genuine loose races and useful double
-pressure. No evidence yet that forbidding a second pursuit improves defence.
+[Follow-up scoring investigation and candidate](VALUATION.md) isolates scene inclusion, positional cost and the speed of alternatives.
 
 ## Reproduce
+
+These instructions refer to baseline commit `5bca69b`. On the candidate, run `PYTHONPATH=. python docs/experiments/pursuit/run.py` to inspect the live windows without asserting the old choices.
 
 From the repository root run the following in a clean checkout. The first
 run checks the overlap without instrumentation. The optional patch prints
