@@ -293,6 +293,7 @@ static Point belongs(const Mind& m, const Self& s, const TeamPlan& team, const N
 constexpr float MINDS = 3, THREAT = .03f, BEHIND = 6;      // m he can be off a man and still be looking after him; what a man 30 m from our goal is a danger of; m
 struct Places {
     float x[ALL], y[ALL], near[ALL], counts[ALL]; int n = SIDE;       // near: square of how far the closest team-mate will be. From SIDE on: their men, from 2 m goal side of them
+    float unavoidable[SIDE]{};       // squared nominal gap when this role is beyond direct reach
     float mine_x, mine_y, kept;        // his own, and what is left open with him in it
     Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine, const Scene* defence = nullptr) : mine_x(mine.x), mine_y(mine.y) {
         const Shape& shape = ours ? team.with : team.without;
@@ -318,6 +319,15 @@ struct Places {
         const int carrier = defence ? SIDE+defence->holder : m.holder;
         for (int p = 1; p < SIDE; p++) {
             x[p] = clamp(mine.x+shape.dx[p]-shape.dx[s.me], 2, 103); y[p] = clamp(mine.y+shape.dy[p]-shape.dy[s.me], 1, 67); looked_after(p);
+            // A distant vacancy cannot pay for this move if even a direct
+            // run would arrive after the event. Keep the full cost of leaving
+            // a gap and the same competing teammate and marking forecasts.
+            // A present-position comparison has no future run to predict.
+            if (defence && defence->late > 0 && p != s.me &&
+                soon(s.x, s.y, s.vx, s.vy, x[p], y[p], s.legs.top, s.legs.accel) > defence->since) {
+                const float dx = mine.x-x[p], dy = mine.y-y[p];
+                unavoidable[p] = std::min(near[p], dx*dx+dy*dy);
+            }
             counts[p] = ours ? 1 : danger(LONG-x[p], WIDE-y[p]); sum += counts[p]*.1f;     // without the ball the places in front of goal count most
         }
         for (int p = 1; p < SIDE; p++) counts[p] /= sum;
@@ -327,13 +337,23 @@ struct Places {
         }
         kept = s.me ? left_open(mine.x, mine.y) : 0;
     }
-    float left_open(float mx, float my) const {
+    float left_open(float mx, float my, const Point* sample = nullptr) const {
         float open = 0;
-        for (int p = 1; p < n; p++) { float dx = mx-x[p], dy = my-y[p], d = std::min(near[p], dx*dx+dy*dy), g = p < SIDE ? GUARDS : MINDS; open += counts[p]*(std::sqrt(1+d/(g*g))-1); }       // near enough is near enough; from further off it is empty for as long as it takes to run there
+        for (int p = 1; p < n; p++) {
+            const float dx = mx-x[p], dy = my-y[p], g = p < SIDE ? GUARDS : MINDS;
+            float d = std::min(near[p], dx*dx+dy*dy);
+            // Preserve whatever shared cover the ordinary sample already
+            // earns. The continuation cannot improve an unreachable job.
+            if (sample && p < SIDE && d < unavoidable[p]) {
+                const float ax = sample->x-x[p], ay = sample->y-y[p];
+                d = std::max(d, std::min(unavoidable[p], ax*ax+ay*ay));
+            }
+            open += counts[p]*(std::sqrt(1+d/(g*g))-1);
+        }
         return open;
     }
-    float costs(bool keeper, float px, float py) const {               // being there and not in his own place
-        const float off = far(px, py, mine_x, mine_y); return keeper ? std::sqrt(1+off*off/30)-1 : (1-W.own)*(left_open(px, py)-kept)+W.own*(std::sqrt(1+off*off/(GUARDS*GUARDS))-1);
+    float costs(bool keeper, float px, float py, const Point* sample = nullptr) const {               // being there and not in his own place
+        const float off = far(px, py, mine_x, mine_y); return keeper ? std::sqrt(1+off*off/30)-1 : (1-W.own)*(left_open(px, py, sample)-kept)+W.own*(std::sqrt(1+off*off/(GUARDS*GUARDS))-1);
     }
 };
 
@@ -560,7 +580,8 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
             auto debt = [&](const Places& jobs, const Scene& scene) {
                 float px, py, pv;
                 way.at(s, h, scene.since, px, py, pv);
-                return jobs.costs(!s.me, px, py);
+                const Point sample{way.x[h], way.y[h]};
+                return jobs.costs(!s.me, px, py, scene.late > 0 ? &sample : nullptr);
             };
             float loss = (1-p-outcome.held[h])*debt(*coverage[h], im.at[1][h].s);
             if (h && after_pass && kind == Kind::go)

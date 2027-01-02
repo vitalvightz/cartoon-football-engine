@@ -431,6 +431,32 @@ static void movement_consequences() {
     // One compatible screen can protect both. No exclusive task assignment.
     auto between=jobs(35);
     assert(between.near[3]==25 && between.near[2]==36);
+    // A future claim is different from the observed geometry above.
+    // Both the keeper recovery integrator and the route arrival estimate
+    // put the distant role out of reach in this early picture.
+    scene.since=AHEAD[1]; scene.late=AHEAD[1]-AHEAD[0];
+    float speed=0, progress=0;
+    for(int i=0;i<3;++i) run_on(scene.since/3,observer.legs,observer.legs.top,speed,progress);
+    const float arrival=soon(32,41,0,0,32,30,observer.legs.top,observer.legs.accel);
+    assert(progress<11 && arrival>scene.since);
+    auto early=jobs(41);
+    assert(early.near[3]==121 && early.unavoidable[3]==121);
+    Point start{32,41}, partial{32,39};
+    assert(early.left_open(32,41-progress,&start)==early.kept);
+    printf("partial %.10f vs %.10f, progress %.6f\n",early.left_open(32,41-progress,&partial),shifted.left_open(32,39),progress);
+    assert(std::abs(early.left_open(32,41-progress,&partial)-shifted.left_open(32,39))<1e-6f);
+    assert(early.left_open(32,41-progress)==shifted.left_open(32,41-progress));
+    assert(early.costs(false,32,48)==shifted.costs(false,32,48));
+    // Existing cover and actual marking remain shared, including when
+    // a defender covers two jobs. Nothing is added to a teammate's gap.
+    auto shared=jobs(35);
+    assert(shared.near[3]==25 && shared.near[2]==36);
+    assert(jobs(30).unavoidable[3]==0);
+    scene.since=arrival; scene.late=arrival-AHEAD[0];
+    auto reachable=jobs(41);
+    assert(reachable.unavoidable[3]==0);
+    assert(reachable.left_open(32,30)==shifted.left_open(32,30));
+    assert(reachable.left_open(32,30)<reachable.kept);
     m.sees.playing[3]=false;
     auto alone=jobs(30);
     assert(alone.near[3]==1e6f);

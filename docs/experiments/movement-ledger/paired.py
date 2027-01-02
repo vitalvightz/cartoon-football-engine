@@ -6,8 +6,11 @@ def load(file):
         return {col[0]:np.array(col[1:],float) for col in zip(*csv.reader(stream))}
 if __name__=='__main__':
     a,b=map(load,sys.argv[1:])
-    assert np.array_equal(a['seed'],b['seed']) and len(set(a['seed']))==320
-    idx=np.random.default_rng(9327101).integers(320,size=(10000,320))
+    count=len(a['seed'])
+    if count==105:assert np.array_equal(a['seed'],np.arange(9734101,9734206))
+    else:assert count==320
+    assert np.array_equal(a['seed'],b['seed']) and len(set(a['seed']))==count
+    idx=np.random.default_rng(9327101).integers(count,size=(10000,count))
     print('Measure,Accepted,Candidate,Change,Low95,High95')
     for key in a:
         if key in ('seed','defending','seconds','losses'):continue

@@ -1,0 +1,24 @@
+# Cover before a delayed contact
+
+The 105-pair comparison uses the frozen 110742d. The first shared build with the carrier correction is 3fa55a4. The late build changes only the generic formation credit earned when a conditional contact stretches beyond an ordinary movement sample.
+
+## Why the earlier calculation was misleading
+
+Reviewed [PR 141](https://github.com/vitalvightz/cartoon-football-engine/pull/141) at d546a10, its archived patches and [decision record](../../history/testing/DEFENSIVE_COVER.md). Both the future cover and teammate-only timing experiments increased perceived gaps. Charging distance and then delay could inflate the spread of option values and penalise genuine shared protection. The [team map](../../PLAYER_INTELLIGENCE_2_TEAM.md) also records why changing a global shape weight failed. This trial neither increases a teammate's distance nor assigns him a man.
+
+- In think.cpp, run_on integrates speed along a direction. The keeper forecast adds only extra achievable recovery beyond coasting, retaining observed uncertainty. The existing keeper rule applies to a current or credible subsequent opposing holder. A loose-ball forecast has a separate rule. We preserve both. Way uses the same integrator to locate the observer at each sample and Way::at continues it to a later contact.
+- In guess.hpp, soon estimates the direct travel time using velocity along and across the run, acceleration and top speed. This is an estimate of possibility. It does not predict a teammate's intent.
+- In worth.cpp, Moment::opponent already estimates travel and interception along candidate routes. Moment::protection reads cached arrival, delay, stop, pressure, screen and certainty. Those are evidence about actual options. Adding them as a second reward would double count them.
+- Places separately values shape relative to standing in one's nominal position. A teammate and the observer compete by minimum squared distance. In 1008 the forecast gave CB2 credit for being 19.24 m from the far role because the nearest alternative was 21.91 m away. The [original breakdown](slot1008.csv) gave the far role alone a 0.001866 advantage against a raw winning margin of 0.000175. Both normal checks were looking at the same extended 2.503 s contact.
+
+### What changed
+
+The old team term used the smaller of the candidate and teammate squared distances. For an extended forecast only, when the observer's direct arrival estimate exceeds the event time, the new lower bound is the smallest of three squared distances to that role. Those are the nearest projected teammate, the nominal observer, and the observer at the ordinary movement sample. Consequently the term cannot improve on both normal progress and nominal cover solely through the extra projection. Existing positive vacancy costs remain. A role the player can reach retains the original shared comparison. Specific opponents, tactical routes, personal position, effort, possession probability, doubt, random draws and execution retain their existing rules. No distance threshold was added. The direct arrival estimate still has a boundary at event time and is optimistic about a player actually choosing that route.
+
+[Transit](transit.patch) simply retained current duties until contact and left CB2's gap at 18.70 m. [Broad restriction](credit.patch) suppressed credit even during ordinary runs. It reached 5.97 m but [failed two regressions](regression-credit.txt), free attacker 4.234 m against a limit of 4.2 and the teamwork comparison 0.03986 against 0.03. Both patches apply separately to 3c3d4cb. The retained version preserves the ordinary sample. [All 65 tests passed](regression-late.txt) with the existing limits and additional partial-cover and recovery checks. [Isolated CPU](cost-late.txt) was 102.8% of 4859ec6.
+
+## Professional replay
+
+At 0.083 s the inward move's raw score changed from −0.010616 to −0.013964. Its price rose from 0.001276 to 0.004624 as the extra credit disappeared. Gain and effort stayed at −0.002163 and 0.007177. The other destination (40.75, 47.87) kept its score of −0.010791 and won. [Full paths](late-six.csv) compare both CBs in 58, 68, 156, 225, 1006 and 1008. In 1008 CB2's independent gap was 4.70 m accepted, 19.98 m carrier and 5.97 m late. CB3 still diverged at 20.26 m against 15.88 m accepted. With all defenders autonomous the two gaps improved from 15.11 and 17.36 to 11.25 and 13.09 m, still above 6.23 and 11.73 m accepted.
+
+Across 152 transition shadows mean path gap was 7.26 m accepted, 6.76 carrier and 6.70 late. Over 44 settled shadows the same values were 7.89, 7.73 and 7.37. The 14 full-team replays were mixed. Distance to the ball averaged 5.40, 6.17 and 5.71 m by case. Settled reversal distance increased from 31.46 to 36.36 to 37.58 m. The problem of maintaining discipline when multiple players respond remains open.

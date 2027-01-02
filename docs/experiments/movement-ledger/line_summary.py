@@ -2,7 +2,7 @@
 from pathlib import Path
 import numpy as np,csv,sys
 def flags(file,first):
-    results=np.zeros((320,7),dtype=int)
+    results=np.zeros((105 if first==9734101 else 320,7),dtype=int)
     for r in csv.DictReader(open(file)):
         player=float(r['ahead_m'])>0
         touch=int(r['holder']) or int(r['next_touch'])
@@ -14,16 +14,17 @@ def flags(file,first):
 if __name__=='__main__':
     control,candidate=map(Path,sys.argv[1:])
     first=9627101 if control.stem=='line-fresh-control' else 9327101
+    if control.stem=="line-cover-control": first=9734101
     a,b=flags(control,first),flags(candidate,first)
     label=candidate.stem.removeprefix('line-')
     if first==9327101:assert a[:,0].sum()==108
     if label=='support':assert b[:,0].sum()==224
     for path,series in [(control,a),(candidate,b)]:
         name=path.name.removeprefix('line-')
-        with open(path.with_name(name if first==9627101 else 'matches-'+name)) as f:
+        with open(path.with_name(name if first!=9327101 else 'matches-'+name)) as f:
             counts={int(r['seed']):int(r['behind']) for r in csv.DictReader(f)}
-        assert len(counts)==320 and all(counts[first+i]==v for i,v in enumerate(series[:,0]))
-    idx=np.random.default_rng(9327101).integers(320,size=(10000,320))
+        assert len(counts)==len(series) and all(counts[first+i]==v for i,v in enumerate(series[:,0]))
+    idx=np.random.default_rng(9327101).integers(len(a),size=(10000,len(a)))
     print(f'flags,accepted,{label},change,low95,high95')
     for i,name in enumerate('all player_beyond player_beyond_and_touch shot goal confirmed_shot confirmed_goal'.split()):
         d=b[:,i]-a[:,i]

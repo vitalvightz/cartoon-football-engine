@@ -23,9 +23,22 @@ def pressure(P,B,side,live):
                       (man[a]-man[a+5]).sum(),(person[a,0]-person[a+5,0]).sum(),rest.sum(),ball[rest].sum()]
     return sums
 
+def cover_observations(P,B,side,live):
+    from reception import receipts
+    return pressure(P,B,side,live),receipts(P,B,side,live)
+
 if __name__=='__main__':
     lab.lib()
-    jobs=lab.many([(sample,9627101+i,pressure) for i in range(320)])
+    first,count=(9734101,105) if '--cover' in sys.argv else (9627101,320)
+    observe=cover_observations if count==105 else pressure
+    jobs=lab.many([(sample,first+i,observe) for i in range(count)])
+    if count==105:
+        with open(sys.argv[1].replace('cover-','receipts-'),'x') as h:
+            out=csv.writer(h,lineterminator='\n')
+            out.writerow('seed defending frame receiver retained first last early touch same toward x'.split())
+            for row,(_,entries) in jobs:
+                for r in entries:out.writerow([row['seed'],*r])
+        jobs=[(row,p) for row,(p,_) in jobs]
     with open(sys.argv[1],'w') as f,open(sys.argv[2],'w') as g:
         match=csv.DictWriter(f,fieldnames=jobs[0][0],lineterminator='\n')
         match.writeheader()

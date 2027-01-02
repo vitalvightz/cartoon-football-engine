@@ -6,7 +6,7 @@
 <pre id="report"></pre><small>Switch versions at the same time to compare. Each replay replaces one centre-back. Latest actual simulated thought at or before frame time. The professional’s intentions are unknown. Tracking data from DFL via Figshare 28196177, CC BY 4.0.</small>
 <script>
 const runs=/*DATA*/,ctx=pitch.getContext('2d'),fmt=(v,d=2)=>v.toFixed(d)
-const labels={check0:'Candidate',check16:'First look without far full-back role',check8:'First look without partner role',check24:'First look without both roles',check17:'Whole clip without far full-back role',check25:'Whole clip without both roles',control:'Accepted · PR 179',localgap:'First candidate',support:'Support correction',carrier:'Continuous recovery + carrier approach'}
+const labels={late:'Reachable cover',check0:'Candidate',check16:'First look without far full-back role',check8:'First look without partner role',check24:'First look without both roles',check17:'Whole clip without far full-back role',check25:'Whole clip without both roles',control:'Accepted · PR 179',localgap:'First candidate',support:'Support correction',carrier:'Continuous recovery + carrier approach'}
 for(let key in runs)run.add(new Option(labels[key]||key,key))
 for(let key in Object.values(runs)[0])clip.add(new Option(key,key))
 function draw(){
