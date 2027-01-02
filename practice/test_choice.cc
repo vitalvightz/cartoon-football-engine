@@ -478,7 +478,47 @@ static void tackle_outcomes() {
     W.duel=old_duel;
 }
 
+// Same perceived positions, only the existing position variance changes.
+// Compare both kinds of football opportunity, not only exposed goals.
+static void goalkeeper_shot_uncertainty() {
+    Scene s{}; for(int i=0;i<ALL;i++) s.x[i]=-999;
+    s.x[SIDE]=100; s.y[SIDE]=34;
+    const float central=shot(s,80,34,.75f,0);
+    s.unsure[SIDE]=16; const float uncertain_central=shot(s,80,34,.75f,0);
+    s.y[SIDE]=39; s.unsure[SIDE]=0; const float exposed=shot(s,80,34,.75f,0);
+    s.unsure[SIDE]=16; const float uncertain_exposed=shot(s,80,34,.75f,0);
+    // Existing native zero-variance values, and independent two-axis quadrature
+    // reference values; tolerance is numerical, not a football threshold.
+    assert(std::fabs(central-.039386757f)<1e-7f && std::fabs(exposed-.094270192f)<1e-7f);
+    assert(uncertain_central>central && uncertain_exposed<exposed);
+    assert(std::fabs(uncertain_central-.062021f)<.0005f && std::fabs(uncertain_exposed-.081630f)<.0005f);
+    s.y[SIDE]=29; assert(std::fabs(shot(s,80,34,.75f,0)-uncertain_exposed)<1e-7f);
+    s.y[SIDE]=39;s.unsure[SIDE]=.000001f;assert(std::fabs(shot(s,80,34,.75f,0)-exposed)<1e-5f);
+    s.x[SIDE]=-999; s.unsure[SIDE]=36; const float empty=shot(s,80,34,.75f,0);
+    s.unsure[SIDE]=0; assert(empty==shot(s,80,34,.75f,0));
+    std::printf("Keeper uncertainty: central %.9f -> %.9f, exposed %.9f -> %.9f; absence and mirror preserved\n",central,uncertain_central,exposed,uncertain_exposed);
+}
+
+static void keeper_shot_cache_exact() {
+    Scene s=loss_scene(5,33,14,30.5f);
+    for (int i=0;i<SIDE;i++) s.x[i]+=48;
+    for (int i=SIDE+1;i<ALL;i++) s.x[i]=72+(i%4)*5;
+    s.holder=2; s.ball_x=s.x[2]=80; s.ball_y=s.y[2]=34;
+    s.x[SIDE]=100; s.y[SIDE]=38; s.unsure[SIDE]=4;
+    Moment m;m.imagine(s,Taste{1,0});
+    auto identical=[&] { float memo=m.worth();assert(m.keeper_shot.valid);m.keeper_shot.valid=false;assert(memo==m.worth()); };
+    identical();
+    Undo u; m.move(SIDE+3,88,40,0,0,&u);identical();m.put_back(u);identical();
+    Undo keeper; m.move(SIDE,97,33,0,0,&keeper);identical();m.put_back(keeper);identical();
+    s.unsure[SIDE]=.25f;m.imagine(s,Taste{1,0});identical();
+    s.x[s.holder]=s.ball_x=82;s.y[s.holder]=s.ball_y=31;
+    m.imagine(s,Taste{1,0});identical();
+    std::puts("Keeper lane memo: exact with fresh evaluation after outfield/keeper moves, undo, variance and ball-location changes");
+}
+
 int main() {
+    keeper_shot_cache_exact();
+    goalkeeper_shot_uncertainty();
     tackle_outcomes();
     movement_consequences();
     keeper_recovery_forecast();
