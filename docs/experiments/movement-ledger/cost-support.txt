@@ -1,2 +1,0 @@
-cpu-base     0.371 ms a thought, 2.38 thoughts/s/player, 105.0 s/90 min, 100.0% of first
-.            0.426 ms a thought, 2.13 thoughts/s/player, 107.5 s/90 min, 102.5% of first

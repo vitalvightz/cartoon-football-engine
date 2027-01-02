@@ -1,8 +1,0 @@
-flags,accepted,carrier,change,low95,high95
-all,108,76,-32,-58.0,-6.0
-player_beyond,73,51,-22,-44.0,-1.0
-player_beyond_and_touch,49,36,-13,-31.0,5.0
-shot,38,30,-8,-24.0,8.0
-goal,13,5,-8,-16.0,0.0
-confirmed_shot,28,18,-10,-23.0,3.0
-confirmed_goal,8,3,-5,-12.0,1.0
