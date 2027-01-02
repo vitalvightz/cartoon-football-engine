@@ -206,23 +206,23 @@ static inline void run_on(float dt, const Legs& legs, float top, float& speed, f
 // (Var(X+cV)); strays_by is still the measured movement error from a known starting state.
 // The moment t from now, seen from the side with the ball, if `who` has it at `at`. Everyone carries on, except that the first to the ball goes to it, the nearest without it closes him down,
 // and the rest of that side shift towards where it is going, the further the longer it takes. So nobody does a job already being done.
-static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, Point at, float met = 0, bool next_opponent = false) {
+static Scene moment(const Mind& m, const Now& n, int me, float ahead, int who, Point at, float met = 0) {
     Scene s; int closer = NOBODY; float t = std::max(ahead, met); s.late = t-ahead; s.since = t; float on = carries(t), fade = std::exp(-t/KEEPS), blur = strays_by(t);
     for (int i = 0; i < ALL; i++) { s.x[i] = n.x[i]+n.vx[i]*on; s.y[i] = clamp(n.y[i]+n.vy[i]*on, 0, WIDE); s.vx[i] = n.vx[i]*fade; s.vy[i] = n.vy[i]*fade; s.unsure[i] = n.doubt[i]+2*on*n.both[i]+on*on*n.doubt_v[i]+blur; if (s.x[i] > -50) s.x[i] = clamp(s.x[i], 0, LONG); }
     s.stays = std::exp(-(t-met)/KEEPS_IT); s.holder = who; s.safe = m.sees.in_hands != NOBODY || m.sees.restart; s.x[who] = s.ball_x = at.x; s.y[who] = s.ball_y = at.y;
     int keeper = who < SIDE ? SIDE : 0;
     if (keeper != me && m.sees.playing[keeper]) {
         Point k = keeps_goal(keeper ? LONG-at.x : at.x, at.y, false);
-        if (!keeper && (who == m.holder || next_opponent) && !s.safe) { // our keeper: he may be recovering, not already there
-            const float dx = k.x-s.x[0], dy = k.y-s.y[0], d = std::hypot(dx, dy);
+        if (!s.safe) { // defending keeper: he may be recovering, not already there
+            const float dx = (keeper ? LONG-k.x : k.x)-s.x[keeper], dy = k.y-s.y[keeper], d = std::hypot(dx, dy);
             if (d > 0) {
-                const float ux = dx/d, uy = dy/d, v = n.vx[0]*ux+n.vy[0]*uy;
+                const float ux = dx/d, uy = dy/d, v = n.vx[keeper]*ux+n.vy[keeper]*uy;
                 float speed = v, runs = 0;
                 for (int i = 0; i < 3; i++) run_on(t/3, ORDINARY, ORDINARY.top, speed, runs);
                 // Coasting already counted his observed movement; add only reachable
                 // progress toward the expected place. Keep the observed speed/blur.
                 const float extra = clamp(runs-v*on, 0, d);
-                s.x[0] += ux*extra; s.y[0] += uy*extra;
+                s.x[keeper] += ux*extra; s.y[keeper] += uy*extra;
             }
         } else { s.x[keeper] = keeper ? LONG-k.x : k.x; s.y[keeper] = k.y; }
     }
@@ -541,7 +541,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
             if (notes) notes->future_candidate = next, notes->candidate_weight = confidence;
             // The possible future counts in proportion to uncertain evidence, not an all-or-nothing gate.
             const Point to = next_shooter ? Point{LONG-launch.tx[target], WIDE-launch.ty[target]} : Point{launch.tx[target], launch.ty[target]};
-            Scene at = moment(m, n, s.me, AHEAD[1], next, to, arrives, next_shooter && s.me);
+            Scene at = moment(m, n, s.me, AHEAD[1], next, to, arrives);
             at.safe = false; at.vx[receiver] = launch.s.vx[receiver]*.5f; at.vy[receiver] = launch.s.vy[receiver]*.5f;
             successor.emplace(); successor->imagine(at, taste); future_weight = confidence;
             if (notes) notes->future_holder = next, notes->future_weight = confidence;
