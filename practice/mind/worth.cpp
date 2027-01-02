@@ -200,9 +200,10 @@ void Moment::ways_to(int j, Undo* undo) {
         int w = j*EACH+k; bool air = k > 1; float d = far(bx, by, s.x[j], s.y[j]); const float first = round_to(s.x[j], s.y[j]), t = .3f+first+d/pace(d);
         tx[w] = clamp(s.x[j]+s.vx[j]*t*.7f+(k&1)*8, 1, 104); ty[w] = clamp(s.y[j]+s.vy[j]*t*.7f, 1, 67); d = far(bx, by, tx[w], ty[w]);
         on[w] = can && d > 3 && !(air && d < 16); float speed = air ? 17.f : pace(d);
-        takes[w] = .15f+first+d/speed+(air ? .5f : 0); float his_t = soon(s.x[j], s.y[j], s.vx[j], s.vy[j], tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
+        const float release = prepare+first, flight = d/speed;
+        takes[w] = release+flight+(air ? .5f : 0); float his_t = soon(s.x[j], s.y[j], s.vx[j], s.vy[j], tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
         comes[w] = his_t; there[w] = std::max(takes[w], his_t); long_[w] = d; loft[w] = air; const float off = std::hypot(strays(d, air, passing, 0), unclean*d), o = air ? out_by(takes[w], off*off) : std::sqrt(UNSURE*UNSURE+off*off/(RUNS*RUNS)); out[w] = o*o; his[w] = air ? likely(takes[w]-his_t, o) : 1;     // along the ground a mate who is late, or a pass that strays, loses nothing by itself: the ball runs on and he picks it up, unless somebody else is there
-        if (!air) for (int q = 0; q < STEPS; q++) { float f = float(q+1)/(STEPS+1); px[q][j*2+k] = bx+(tx[w]-bx)*f; py[q][j*2+k] = by+(ty[w]-by)*f; when[q][j*2+k] = .15f+first+f*d/speed; }
+        if (!air) for (int q = 0; q < STEPS; q++) { float f = float(q+1)/(STEPS+1); px[q][j*2+k] = bx+(tx[w]-bx)*f; py[q][j*2+k] = by+(ty[w]-by)*f; when[q][j*2+k] = release+f*d/speed; }
     }
     if (undo) { const int from = j/2*2*EACH; for (int g = 0; g < 2; g++) undo->keep(goal_far[g]+from, 2*EACH), undo->keep(goal_near[g]+from, 2*EACH); goals(from, from+2*EACH); }      // without one, whoever asked does all of them at once
     float x = s.x[j], y = s.y[j], vx = s.vx[j], vy = s.vy[j], no = can && j ? 0 : 20, *g = gets[j];
@@ -278,8 +279,8 @@ void Moment::covers(int i, int from, int to) {
     else for (int w = from; w < to; w++) back[i][w] = -99, held_back[i][w] = 0, left_to_them[i][w] = 1;
 }
 
-void Moment::imagine(const Scene& scene, const Taste& t, float skill, float rough) {
-    s = scene; taste = t; passing = skill; unclean = rough; for (int i = 0; i < ALL; i++) since[i] = i < SIDE ? s.since : 0; float bx = s.ball_x, by = s.ball_y;
+void Moment::imagine(const Scene& scene, const Taste& t, float skill, float rough, float preparation) {
+    s = scene; taste = t; passing = skill; unclean = rough; prepare = preparation; for (int i = 0; i < ALL; i++) since[i] = i < SIDE ? s.since : 0; float bx = s.ball_x, by = s.ball_y;
     for (int w = GROUND; w < WAYS; w++) {
         int k = w-GROUND; tx[w] = 5.8f+11.67f*(k/5); ty[w] = 6.8f+13.6f*(k%5); on[w] = k < 45 && s.holder >= 0; if (k >= 45) tx[w] = bx, ty[w] = by;
         long_[w] = loft[w] = 0; float d = far(bx, by, tx[w], ty[w]); takes[w] = .3f+round_to(tx[w], ty[w])+d/pace(d);
@@ -309,7 +310,7 @@ void Moment::move(int i, float x, float y, float vx, float vy, Undo* undo) {
         if (line != was) { bool changes = false; for (int j = 0; j < SIDE; j++) if (onside[j] != (s.x[j] <= line)) ways_to(j, undo), changes = true; if (changes) first_there(undo); }
         i -= SIDE; if (undo) { for (float* a : {stops[i], room[i], behind[i], holds[i]}) undo->keep(a, WAYS); undo->keep(rush+i, 1); undo->keep(near+i, 1); }
         opponent(i, 0, WAYS); presses(i); }
-    else if (i == s.holder) { s.ball_x = x; s.ball_y = y; imagine(Scene(s), taste, passing, unclean); }
+    else if (i == s.holder) { s.ball_x = x; s.ball_y = y; imagine(Scene(s), taste, passing, unclean, prepare); }
     else { ways_to(i, undo); first_there(undo); if (undo) undo->keep(back[i], WAYS), undo->keep(held_back[i], WAYS), undo->keep(left_to_them[i], WAYS);
         if (undo) for (auto all : {stops, room, behind, holds, back, held_back, left_to_them}) undo->keep_each(all, i*EACH);
         for (int k = 0; k < SIDE; k++) { opponent(k, i*EACH, i*EACH+EACH); covers(k, i*EACH, i*EACH+EACH); } covers(i, 0, WAYS); }
