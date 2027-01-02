@@ -352,7 +352,11 @@ static void movement_consequences() {
     auto early=jobs(41);
     assert(early.near[3]==121 && early.unavoidable[3]==121);
     Point start{32,41}, partial{32,39};
-    assert(early.left_open(32,41-progress,&start)==early.kept);
+    // Compare the same sample-aware calculation exactly. The cached origin
+    // was computed by the no-sample path, which can differ by compiler rounding.
+    const float origin=early.left_open(32,41,&start);
+    assert(early.left_open(32,41-progress,&start)==origin);
+    assert(std::abs(origin-early.kept)<1e-6f);
     printf("partial %.10f vs %.10f, progress %.6f\n",early.left_open(32,41-progress,&partial),shifted.left_open(32,39),progress);
     assert(std::abs(early.left_open(32,41-progress,&partial)-shifted.left_open(32,39))<1e-6f);
     assert(early.left_open(32,41-progress)==shifted.left_open(32,41-progress));
@@ -499,6 +503,44 @@ static void goalkeeper_shot_uncertainty() {
     std::printf("Keeper uncertainty: central %.9f -> %.9f, exposed %.9f -> %.9f; absence and mirror preserved\n",central,uncertain_central,exposed,uncertain_exposed);
 }
 
+static void paired_passes() {
+    Scene s = loss_scene(5,33,14,30.5f);
+    s.vx[9] = 3;
+    Moment m;
+    m.imagine(s, Taste{1,0});
+    auto check = [&] {
+        float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS];
+        m.weigh(chance, good, harm);
+        assert(m.weighed_worth(chance, good, harm) == m.worth());
+        auto arrival = [&](int i, int w) {
+            return soon(m.s.x[i], m.s.y[i], m.s.vx[i], m.s.vy[i], m.tx[w], m.ty[w], ORDINARY.top, ORDINARY.accel);
+        };
+        for (int i = 0; i < SIDE; ++i)
+            assert(std::abs(m.room[i][Moment::HERE]-arrival(SIDE+i, Moment::HERE)) < 1e-5f);
+        constexpr int target = 9*Moment::EACH;
+        for (int w : {target,target+1}) {
+            assert(m.tx[w] == m.tx[w+2] && m.ty[w] == m.ty[w+2]);
+            assert(m.comes[w] == m.comes[w+2] && m.takes[w] != m.takes[w+2]);
+            for (int i = 0; i < SIDE; ++i) {
+                assert(std::abs(m.room[i][w]-arrival(SIDE+i, w)) < 1e-5f);
+                assert(m.room[i][w] == m.room[i][w+2]);
+                assert(m.back[i][w] == m.back[i][w+2]);
+                assert(m.held_back[i][w] == m.held_back[i][w+2]);
+            }
+        }
+    };
+    check();
+    const float original = m.worth();
+    for (int player : {9, SIDE+2}) {
+        Undo undo;
+        m.move(player,53,31,-2,1,&undo);
+        check();
+        m.put_back(undo);
+        check();
+        assert(original == m.worth());
+    }
+}
+
 static void keeper_shot_cache_exact() {
     Scene s=loss_scene(5,33,14,30.5f);
     for (int i=0;i<SIDE;i++) s.x[i]+=48;
@@ -566,11 +608,11 @@ static void attacking_arrival_forecast() {
         Self s{};s.me=8;s.x=n.x[8];s.y=n.y[8];s.legs=ORDINARY;s.rated.off_the_ball=.75f;s.rated.teamwork=.75f;s.rated.work_rate=.75f;
         TeamPlan team{};team.plan={.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f};m.place_x=42;m.place_y=s.y;
         for(int i=1;i<SIDE;i++){team.with.dx[i]=n.x[i]-s.x;team.with.dy[i]=n.y[i]-s.y;team.without.dx[i]=team.with.dx[i];team.without.dy[i]=team.with.dy[i];}
-        const Taste taste{1,.05f,false};Moment launch;launch.imagine(moment(m,n,s.me,.15f,m.holder,{m.sees.ball_x,m.sees.ball_y},.15f),taste);
+        const Taste taste{1,.05f,false};Moment launch;pass_scene(launch,m,n,s.me,m.holder,taste);
         float chance[Moment::WAYS],good[Moment::WAYS],harm[Moment::WAYS];launch.weigh(chance,good,harm);
         int best=NOBODY;float value=0,early=0;
-        for(int i=0;i<Moment::CARRY;i++)if(launch.on[i] && i/Moment::EACH!=s.me && launch.loft[i]==0){float q=chance[i]*is_there(n.doubt[i/Moment::EACH])*good[i]-(1-chance[i]*is_there(n.doubt[i/Moment::EACH]))*harm[i];if(q>value)value=q,best=i;if(.15f+launch.there[i]<=AHEAD[1])early=std::max(early,q);}
-        assert(best!=NOBODY);float arrival=.15f+launch.there[best];
+        for(int i=0;i<Moment::CARRY;i++)if(launch.on[i] && i/Moment::EACH!=s.me && launch.loft[i]==0){float q=chance[i]*is_there(n.doubt[i/Moment::EACH])*good[i]-(1-chance[i]*is_there(n.doubt[i/Moment::EACH]))*harm[i];if(q>value)value=q,best=i;if(launch.event_time(launch.there[i])<=AHEAD[1])early=std::max(early,q);}
+        assert(best!=NOBODY);float arrival=launch.event_time(launch.there[best]);
         std::printf("Arrival support mirror %d target %d time %.6f gain %.7f timely %.7f\n",mirror,best/Moment::EACH,arrival,value,early);
         assert(arrival>AHEAD[1] && value>early);
         Notes notes{};Shout shout{};without_it(m,s,team,n,0,shout,&notes,true);
@@ -597,9 +639,68 @@ static void attacking_arrival_forecast() {
         assert(def.when[0]==AHEAD[0] && def.when[1]==AHEAD[1]);
     }
 }
+// Bounty 6: preparation belongs to the initial preview, not the route twice.
+// Compare identical scene geometry so the independent arrival estimate cannot
+// be mistaken for ball travel. Check ordinary, led and lofted passes.
+static void shared_pass_clock() {
+    for (bool mirrored : {false, true}) for (float speed : {0.f, 3.f, 6.f}) {
+        Mind m; begin(m, 1); m.holder=6; m.sees.ball_x=35; m.sees.ball_y=34;
+        Now n{};
+        for(int i=0;i<ALL;i++) {
+            m.sees.playing[i]=true;
+            n.x[i]=i<SIDE ? 18+3*i : 68+(i-SIDE)*2;
+            n.y[i]=mirrored ? WIDE-(6+5*(i%SIDE)) : 6+5*(i%SIDE);
+        }
+        n.x[6]=35; n.y[6]=34; n.vx[6]=speed;
+        n.x[9]=55; n.vx[9]=speed; n.vy[9]=mirrored ? -1 : 1;
+        n.x[SIDE+3]=46; n.y[SIDE+3]=34;
+        Moment launch, fresh; const Taste taste{1,0};
+        pass_scene(launch,m,n,6,6,taste);
+        fresh.imagine(launch.s,taste);
+        const auto equal=[](float a,float b){return std::abs(a-b)<1e-5f;};
+        assert(launch.s.since==Moment::PREPARE && launch.prepare==0);
+        assert(fresh.prepare==Moment::PREPARE);
+        for(int w=0;w<Moment::CARRY;w++) {
+            assert(launch.tx[w]==fresh.tx[w] && launch.ty[w]==fresh.ty[w]);
+            assert(equal(launch.event_time(launch.takes[w]),fresh.takes[w]));
+            assert(launch.comes[w]==fresh.comes[w]);
+            assert(equal(launch.event_time(launch.there[w]), std::max(fresh.takes[w],launch.event_time(launch.comes[w]))));
+            if(w%Moment::EACH<2) {
+                int g=w/Moment::EACH*2+w%Moment::EACH;
+                for(int q=0;q<Moment::STEPS;q++) assert(equal(launch.event_time(launch.when[q][g]),fresh.when[q][g]));
+            }
+            Point at; float when; launch.meets(3,w,at,when);
+            assert(when>=0 && equal(launch.event_time(when)-when,Moment::PREPARE));
+        }
+        assert(launch.takes[Moment::GROUND]==fresh.takes[Moment::GROUND]); // unrelated clearance convention
+        // Exercise the actual passer's chosen continuation, not just the route table.
+        // A restart makes a named delivery available without prescribing its target.
+        m.sees.restart=1; m.sees.taker=6;
+        Self self{}; self.me=6; self.x=35; self.y=34; self.vx=speed; self.legs=ORDINARY;
+        self.rated={.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f,.75f};
+        TeamPlan team{}; team.plan={.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f};
+        pass_scene(launch,m,n,6,6,taste,self.rated.passing);
+        Notes notes{}; with_it(m,self,team,n,0,&notes);
+        const Option chosen=m.doing;
+        assert((chosen.kind==Kind::pass || chosen.kind==Kind::cross) && chosen.who>=0);
+        bool found=false;
+        for(int w=chosen.who*Moment::EACH;w<(chosen.who+1)*Moment::EACH;w++)
+            if(launch.tx[w]==chosen.x && launch.ty[w]==chosen.y &&
+                (launch.loft[w]>0)==(chosen.kind==Kind::cross)) {
+                assert(equal(notes.when[1],launch.event_time(launch.there[w])));
+                found=true;
+            }
+        assert(found && notes.next_holder[1]==chosen.who);
+        launch.move(6,36,34,speed,0);
+        assert(launch.prepare==0); // rebuilt scene must retain its origin
+    }
+    std::cout<<"Named pass clock: one preparation; unchanged aims, separate receiver arrivals and relative interception times\n";
+}
 int main() {
+    shared_pass_clock();
     shared_recovery_value();
     attacking_arrival_forecast();
+    paired_passes();
     keeper_shot_cache_exact();
     goalkeeper_shot_uncertainty();
     tackle_outcomes();

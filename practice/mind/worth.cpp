@@ -191,18 +191,63 @@ bool pass_can_reach_shot(float x, float y, float seconds) {
 static inline float strays(float d, bool air, float passing, float hurry) { return d*(air ? .025f+.10f*(1-passing)+.06f*hurry : .008f+.035f*(1-passing)+.012f*hurry); }
 
 float Moment::round_to(float x, float y) const { if (s.holder < 0 || s.safe) return 0; float dx = x-s.ball_x, dy = y-s.ball_y, d = std::sqrt(dx*dx+dy*dy)+.1f; return gets_round(s.vx[s.holder], s.vy[s.holder], dx/d, dy/d); }
+// A full scene has two destinations per receiver, each used by both flights.
+// Pack them once for all players. Round up to whole vectors so fast-math
+// uses the same arithmetic even for the last open-ground destinations.
+struct Moment::Targets {
+    static constexpr int count = (ROLLS + WAYS-CARRY + 7)/8*8;
+    static constexpr int offset = WAYS-count;
+    float x[count], y[count];
+
+    explicit Targets(const Moment& m) {
+        for (int g = 0; g < ROLLS; ++g) {
+            const int w = g/2*EACH+g%2;
+            x[g] = m.tx[w]; y[g] = m.ty[w];
+        }
+        for (int g = ROLLS; g < CARRY-offset; ++g) x[g] = y[g] = 0;
+        for (int w = CARRY; w < WAYS; ++w) {
+            x[w-offset] = m.tx[w]; y[w-offset] = m.ty[w];
+        }
+    }
+
+    template<class F> void fill(float* out, F value) const {
+        float result[count];
+        for (int g = 0; g < count; ++g) result[g] = value(x[g], y[g]);
+        for (int w = CARRY; w < WAYS; ++w) out[w] = result[w-offset];
+        for (int j = 0; j < SIDE; ++j) {
+            const float a = result[2*j], b = result[2*j+1];
+            out[EACH*j] = out[EACH*j+2] = a;
+            out[EACH*j+1] = out[EACH*j+3] = b;
+        }
+    }
+};
+
 void Moment::goals(int from, int to) { for (int w = from; w < to; w++) { const float x = tx[w], y = ty[w], off = (y-MIDDLE)*(y-MIDDLE)*.64f; for (int g = 0; g < 2; g++) { const float d = std::sqrt((g ? x-9 : LONG-9-x)*(g ? x-9 : LONG-9-x)+off); goal_far[g][w] = d; goal_near[g][w] = std::exp(-d/80); } } }
 void Moment::ways_to(int j, Undo* undo) {
     costed = false;
     if (undo) { undo->costs = true; for (float* a : {tx, ty, takes, comes, there, his, long_, loft, out}) undo->keep(a+j*EACH, EACH); for (int q = 0; q < STEPS; q++) for (float* a : {px[q], py[q], when[q]}) undo->keep(a+j*2, 2); undo->keep(gets[j]+GROUND, WAYS-GROUND); }
     float bx = s.ball_x, by = s.ball_y; bool can = onside[j] = s.x[j] <= line; can = can && j != s.holder && s.x[j] > -50;
+    const float initial = far(bx, by, s.x[j], s.y[j]), first = round_to(s.x[j], s.y[j]);
+    const float t = .3f+first+initial/pace(initial);
     for (int k = 0; k < EACH; k++) {
-        int w = j*EACH+k; bool air = k > 1; float d = far(bx, by, s.x[j], s.y[j]); const float first = round_to(s.x[j], s.y[j]), t = .3f+first+d/pace(d);
-        tx[w] = clamp(s.x[j]+s.vx[j]*t*.7f+(k&1)*8, 1, 104); ty[w] = clamp(s.y[j]+s.vy[j]*t*.7f, 1, 67); d = far(bx, by, tx[w], ty[w]);
+        const int w = j*EACH+k;
+        const bool air = k > 1;
+        // Lofted passes follow the same two destinations as their ground counterparts.
+        if (air) {
+            tx[w] = tx[w-2]; ty[w] = ty[w-2];
+            long_[w] = long_[w-2]; comes[w] = comes[w-2];
+        } else {
+            tx[w] = clamp(s.x[j]+s.vx[j]*t*.7f+(k&1)*8, 1, 104);
+            ty[w] = clamp(s.y[j]+s.vy[j]*t*.7f, 1, 67);
+            long_[w] = far(bx, by, tx[w], ty[w]);
+            comes[w] = soon(s.x[j], s.y[j], s.vx[j], s.vy[j], tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
+        }
+        const float d = long_[w], his_t = comes[w];
         on[w] = can && d > 3 && !(air && d < 16); float speed = air ? 17.f : pace(d);
-        takes[w] = .15f+first+d/speed+(air ? .5f : 0); float his_t = soon(s.x[j], s.y[j], s.vx[j], s.vy[j], tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
-        comes[w] = his_t; there[w] = std::max(takes[w], his_t); long_[w] = d; loft[w] = air; const float off = std::hypot(strays(d, air, passing, 0), unclean*d), o = air ? out_by(takes[w], off*off) : std::sqrt(UNSURE*UNSURE+off*off/(RUNS*RUNS)); out[w] = o*o; his[w] = air ? likely(takes[w]-his_t, o) : 1;     // along the ground a mate who is late, or a pass that strays, loses nothing by itself: the ball runs on and he picks it up, unless somebody else is there
-        if (!air) for (int q = 0; q < STEPS; q++) { float f = float(q+1)/(STEPS+1); px[q][j*2+k] = bx+(tx[w]-bx)*f; py[q][j*2+k] = by+(ty[w]-by)*f; when[q][j*2+k] = .15f+first+f*d/speed; }
+        const float release = prepare+first, flight = d/speed;
+        takes[w] = release+flight+(air ? .5f : 0);
+        there[w] = std::max(takes[w], his_t); loft[w] = air; const float off = std::hypot(strays(d, air, passing, 0), unclean*d), o = air ? out_by(takes[w], off*off) : std::sqrt(UNSURE*UNSURE+off*off/(RUNS*RUNS)); out[w] = o*o; his[w] = air ? likely(takes[w]-his_t, o) : 1;     // along the ground a mate who is late, or a pass that strays, loses nothing by itself: the ball runs on and he picks it up, unless somebody else is there
+        if (!air) for (int q = 0; q < STEPS; q++) { float f = float(q+1)/(STEPS+1); px[q][j*2+k] = bx+(tx[w]-bx)*f; py[q][j*2+k] = by+(ty[w]-by)*f; when[q][j*2+k] = release+f*d/speed; }
     }
     if (undo) { const int from = j/2*2*EACH; for (int g = 0; g < 2; g++) undo->keep(goal_far[g]+from, 2*EACH), undo->keep(goal_near[g]+from, 2*EACH); goals(from, from+2*EACH); }      // without one, whoever asked does all of them at once
     float x = s.x[j], y = s.y[j], vx = s.vx[j], vy = s.vy[j], no = can && j ? 0 : 20, *g = gets[j];
@@ -240,10 +285,13 @@ float Moment::release_block(int i, Point direction, float speed, float turn, flo
     at = {s.ball_x+along*direction.x, s.ball_y+along*direction.y};
     return body_hit(aside, s.unsure[j], when);
 }
-void Moment::opponent(int i, int from, int to) {
+void Moment::opponent(int i, int from, int to, const Targets* targets) {
     const float x = s.x[SIDE+i], y = s.y[SIDE+i], vx = s.vx[SIDE+i], vy = s.vy[SIDE+i]; float *st = stops[i], *ro = room[i], *be = behind[i], *ho = holds[i];
     const float sure = call(s.unsure[SIDE+i]), place = s.unsure[SIDE+i]/(RUNS*RUNS);       // the less he knows where that man is, the less he can say about a race with him
-    for (int w = from; w < to; w++) ro[w] = soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
+    if (targets) targets->fill(ro, [&](float px, float py) {
+        return soon(x, y, vx, vy, px, py, ORDINARY.top, ORDINARY.accel);
+    });
+    else for (int w = from; w < to; w++) ro[w] = soon(x, y, vx, vy, tx[w], ty[w], ORDINARY.top, ORDINARY.accel);
     const int mates = to < CARRY ? to : CARRY, a = from/EACH*2, b = mates/EACH*2; float best[ROLLS], over[ROLLS], cut[CARRY];
     for (int g = a; g < b; g++) over[g] = 1, best[g] = there[g/2*EACH+g%2]-NOTICE-ro[g/2*EACH+g%2];
     for (int q = 0; q < STEPS; q++) for (int g = a; g < b; g++) { float e = when[q][g]-NOTICE-soon(x, y, vx, vy, px[q][g], py[q][g], ORDINARY.top, ORDINARY.accel); best[g] = e > best[g] ? e : best[g]; }
@@ -262,7 +310,9 @@ void Moment::opponent(int i, int from, int to) {
     for (int w = CARRY; w < GROUND && w < to; w++) st[w] = 1-.95f/(1+std::exp(-clamp((there[w]-NOTICE-ro[w])*sure*(1/UNSURE), -30, 30)));
     if (to == WAYS) open_ground(i, GROUND, WAYS);
     if (i) {
-        for (int w = from; w < to; w++) be[w] = spare(x, y, tx[w], ty[w], LONG, 1), ho[w] = in_front(x, y, vx, vy, tx[w], ty[w], LONG, there[w], sure);
+        if (targets) targets->fill(be, [&](float px, float py) { return spare(x, y, px, py, LONG, 1); });
+        else for (int w = from; w < to; w++) be[w] = spare(x, y, tx[w], ty[w], LONG, 1);
+        for (int w = from; w < to; w++) ho[w] = in_front(x, y, vx, vy, tx[w], ty[w], LONG, there[w], sure);
         if (to > HERE && s.holder >= 0) ho[HERE] = in_front(x, y, vx, vy, s.ball_x+s.vx[s.holder]*MEETS, s.ball_y+s.vy[s.holder]*MEETS, LONG, IN_TIME-STEP_IN, sure);
     }
     else for (int w = from; w < to; w++) be[w] = -99, ho[w] = 0;
@@ -271,15 +321,27 @@ void Moment::meets(int i, int w, Point& at, float& when) const {
     at = {tx[w], ty[w]}; when = std::max(takes[w], room[i][w]); if (loft[w] > 0) return; float best = there[w]-room[i][w]; const int g = w/EACH*2+w%EACH%2;
     for (int q = 0; q < STEPS; q++) { float e = this->when[q][g]-soon(s.x[SIDE+i], s.y[SIDE+i], s.vx[SIDE+i], s.vy[SIDE+i], px[q][g], py[q][g], ORDINARY.top, ORDINARY.accel); if (e > best) best = e, at = {px[q][g], py[q][g]}, when = this->when[q][g]; }
 }
-void Moment::covers(int i, int from, int to) {
+void Moment::covers(int i, int from, int to, const Targets* targets) {
     const float sure = call(s.unsure[i]);
-    if (i) for (int w = from; w < to; w++) back[i][w] = spare(s.x[i], s.y[i], tx[w], ty[w], 0, -1), held_back[i][w] = in_front(s.x[i], s.y[i], s.vx[i], s.vy[i], tx[w], ty[w], 0, 0, sure),
+    if (i && targets) {
+        float arrival[WAYS];
+        targets->fill(back[i], [&](float x, float y) { return spare(s.x[i], s.y[i], x, y, 0, -1); });
+        targets->fill(held_back[i], [&](float x, float y) {
+            return in_front(s.x[i], s.y[i], s.vx[i], s.vy[i], x, y, 0, 0, sure);
+        });
+        targets->fill(arrival, [&](float x, float y) {
+            return soon(s.x[i], s.y[i], s.vx[i], s.vy[i], x, y, ORDINARY.top, ORDINARY.accel);
+        });
+        for (int w = from; w < to; w++)
+            left_to_them[i][w] = 1-WINS_BACK*likely((takes[w]+CLOSE-arrival[w])*sure);
+    }
+    else if (i) for (int w = from; w < to; w++) back[i][w] = spare(s.x[i], s.y[i], tx[w], ty[w], 0, -1), held_back[i][w] = in_front(s.x[i], s.y[i], s.vx[i], s.vy[i], tx[w], ty[w], 0, 0, sure),
         left_to_them[i][w] = 1-WINS_BACK*likely((takes[w]+CLOSE-soon(s.x[i], s.y[i], s.vx[i], s.vy[i], tx[w], ty[w], ORDINARY.top, ORDINARY.accel))*sure);
     else for (int w = from; w < to; w++) back[i][w] = -99, held_back[i][w] = 0, left_to_them[i][w] = 1;
 }
 
-void Moment::imagine(const Scene& scene, const Taste& t, float skill, float rough) {
-    s = scene; taste = t; passing = skill; unclean = rough; for (int i = 0; i < ALL; i++) since[i] = i < SIDE ? s.since : 0; float bx = s.ball_x, by = s.ball_y;
+void Moment::imagine(const Scene& scene, const Taste& t, float skill, float rough, float preparation) {
+    s = scene; taste = t; passing = skill; unclean = rough; prepare = preparation; for (int i = 0; i < ALL; i++) since[i] = i < SIDE ? s.since : 0; float bx = s.ball_x, by = s.ball_y;
     for (int w = GROUND; w < WAYS; w++) {
         int k = w-GROUND; tx[w] = 5.8f+11.67f*(k/5); ty[w] = 6.8f+13.6f*(k%5); on[w] = k < 45 && s.holder >= 0; if (k >= 45) tx[w] = bx, ty[w] = by;
         long_[w] = loft[w] = 0; float d = far(bx, by, tx[w], ty[w]); takes[w] = .3f+round_to(tx[w], ty[w])+d/pace(d);
@@ -292,7 +354,13 @@ void Moment::imagine(const Scene& scene, const Taste& t, float skill, float roug
         // and how soon he is there with it depends on how he is already going: speed is as much a help this way as it is in the way of a pass behind him
         takes[w] = there[w] = k < 5 && s.holder >= 0 && !s.safe ? .15f+soon(bx, by, s.vx[s.holder], s.vy[s.holder], tx[w], ty[w], WITH_IT*ORDINARY.top, ORDINARY.accel) : 1.4f; his[w] = 1; long_[w] = loft[w] = 0;
     }
-    goals(0, WAYS); for (int i = 0; i < SIDE; i++) opponent(i, 0, WAYS), covers(i, 0, WAYS), presses(i);
+    goals(0, WAYS);
+    const Targets targets(*this);
+    for (int i = 0; i < SIDE; i++) {
+        opponent(i, 0, WAYS, &targets);
+        covers(i, 0, WAYS, &targets);
+        presses(i);
+    }
 }
 void Moment::put_back(Undo& u) {
     while (u.n) { const Undo::Kept& k = u.kept[--u.n]; if (k.at) { u.used -= k.n; Undo::copy(k.at, u.was+u.used, k.n); } else { u.used -= SIDE*EACH; for (int i = 0; i < SIDE; i++) Undo::copy(&k.all[i][k.n], u.was+u.used+i*EACH, EACH); } }
@@ -309,7 +377,7 @@ void Moment::move(int i, float x, float y, float vx, float vy, Undo* undo) {
         if (line != was) { bool changes = false; for (int j = 0; j < SIDE; j++) if (onside[j] != (s.x[j] <= line)) ways_to(j, undo), changes = true; if (changes) first_there(undo); }
         i -= SIDE; if (undo) { for (float* a : {stops[i], room[i], behind[i], holds[i]}) undo->keep(a, WAYS); undo->keep(rush+i, 1); undo->keep(near+i, 1); }
         opponent(i, 0, WAYS); presses(i); }
-    else if (i == s.holder) { s.ball_x = x; s.ball_y = y; imagine(Scene(s), taste, passing, unclean); }
+    else if (i == s.holder) { s.ball_x = x; s.ball_y = y; imagine(Scene(s), taste, passing, unclean, prepare); }
     else { ways_to(i, undo); first_there(undo); if (undo) undo->keep(back[i], WAYS), undo->keep(held_back[i], WAYS), undo->keep(left_to_them[i], WAYS);
         if (undo) for (auto all : {stops, room, behind, holds, back, held_back, left_to_them}) undo->keep_each(all, i*EACH);
         for (int k = 0; k < SIDE; k++) { opponent(k, i*EACH, i*EACH+EACH); covers(k, i*EACH, i*EACH+EACH); } covers(i, 0, WAYS); }
@@ -322,7 +390,10 @@ constexpr float LOST_USUALLY = .16f;
 // what is usual just as far as they are unsure of what they see: Koerding & Wolpert 2004.) Only spreading each man out had him hurried .39 of the time 2.4 s ahead, against .24.
 constexpr float USUALLY_ON_HIM = .03f;
 void Moment::presses(int i) {
-    float t = soon(s.x[SIDE+i], s.y[SIDE+i], s.vx[SIDE+i], s.vy[SIDE+i], s.ball_x, s.ball_y, ORDINARY.top, ORDINARY.accel); const float sure = call(s.unsure[SIDE+i]); rush[i] = 1-sure*likely(.75f-t)-(1-sure)*USUALLY_ON_HIM; near[i] = 1-1/(1+std::exp(t/.7f));
+    // Keep the scalar estimate for pressure. Vectorised room[HERE] rounds
+    // differently under fast-math, enough to change subsequent choices.
+    const float t = soon(s.x[SIDE+i], s.y[SIDE+i], s.vx[SIDE+i], s.vy[SIDE+i], s.ball_x, s.ball_y, ORDINARY.top, ORDINARY.accel);
+    const float sure = call(s.unsure[SIDE+i]); rush[i] = 1-sure*likely(.75f-t)-(1-sure)*USUALLY_ON_HIM; near[i] = 1-1/(1+std::exp(t/.7f));
 }
 // And a man with somebody free to give it to is in much less trouble. Fitted to the same four matches; on the other three it is closer than nearness alone (squared error .0805, not .0832).
 float Moment::loses(const float* chance) const {
@@ -367,7 +438,13 @@ void Moment::costs() const {
     kept_from_us = theirs[HERE]; costed = true;
 }
 float Moment::worth() const {
-    struct Found { float v, x, y; } found[SIDE+7]; int n = 0; float chance[WAYS], good[WAYS], harm[WAYS], hurry = hurried(); weigh(chance, good, harm); hurry *= s.stays;
+    float chance[WAYS], good[WAYS], harm[WAYS];
+    weigh(chance, good, harm);
+    return weighed_worth(chance, good, harm);
+}
+float Moment::weighed_worth(const float* chance, const float* good, const float* harm) const {
+    struct Found { float v, x, y; } found[SIDE+7]; int n = 0;
+    const float hurry = hurried()*s.stays;
     for (int w = 0; w < GROUND; w += w < CARRY ? EACH : 1) {
         Found best{0, 0, 0}; for (int k = w; k < w+(w < CARRY ? EACH : 1); k++) { float v = on[k] ? chance[k]*good[k]-(1-chance[k])*harm[k] : 0; if (v > best.v) best = {v, tx[k], ty[k]}; }
         if (best.v > 0) found[n++] = best;

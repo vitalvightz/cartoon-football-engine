@@ -513,6 +513,12 @@ static void note_risks(Notes& to, const Moment& theirs) {
     float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS]; theirs.weigh(chance, good, harm);
     for (int w = 0; w < Moment::CARRY; w++) if (theirs.on[w] && chance[w]*good[w] > to.risk[w/Moment::EACH]) { int j = w/Moment::EACH; to.risk[j] = chance[w]*good[w]; to.risk_x[j] = LONG-theirs.tx[w]; to.risk_y[j] = WIDE-theirs.ty[w]; }
 }
+// The initial pass scene is already advanced through preparation. Route
+// durations are relative to that scene; event_time restores the picture clock.
+static void pass_scene(Moment& a, const Mind& m, const Now& n, int me, int holder, const Taste& taste, float passing = .75f, float rough = 0) {
+    a.imagine(moment(m, n, me, Moment::PREPARE, holder, {m.sees.ball_x, m.sees.ball_y}, Moment::PREPARE), taste, passing, rough, 0);
+}
+
 static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float now, Shout& shout, Notes* notes, bool explains) {
     const GamePlan& g = team.plan; const Ratings& r = s.rated; float since = now-m.turned_over_at, fresh = std::exp(-since/4);
     bool loose = m.holder == NOBODY && !m.sees.restart, mine = m.holder != NOBODY && m.holder < SIDE;
@@ -556,7 +562,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
         const int offset = next_shooter ? SIDE : 0;
         const Taste& taste = im.taste[next_shooter ? 1 : 0];
         Moment launch;
-        launch.imagine(moment(m, n, s.me, .15f, has, {m.sees.ball_x, m.sees.ball_y}, .15f), taste);
+        pass_scene(launch, m, n, s.me, has, taste);
         float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS]; launch.weigh(chance, good, harm);
         float alternatives = 0, best = 0, other = shot(launch.s, launch.s.ball_x, launch.s.ball_y, .75f, launch.hurried(), nullptr);
         int target = NOBODY;
@@ -566,7 +572,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
                 chance[w] *= is_there(n.doubt[j+offset]);
                 const float q = chance[w]*good[w]-(1-chance[w])*harm[w];
                 value = std::max(value, q); // all receivers, including me, still compete for confidence
-                if (j+offset != s.me && launch.loft[w] == 0 && (!next_shooter || .15f+launch.there[w] <= AHEAD[1]) && q > best
+                if (j+offset != s.me && launch.loft[w] == 0 && (!next_shooter || launch.event_time(launch.there[w]) <= AHEAD[1]) && q > best
                     && (!next_shooter || shot(launch.s, launch.tx[w], launch.ty[w], .75f, 0, nullptr) > 0))
                     best = q, target = w; // rank only eligible extra holders, not the direct pass
             }
@@ -575,7 +581,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
         for (int w = Moment::CARRY; w < Moment::GROUND; w++) if (launch.on[w])
             other = std::max(other, chance[w]*good[w]-(1-chance[w])*harm[w]);
         if (target != NOBODY) {
-            const float arrives = .15f+launch.there[target];
+            const float arrives = launch.event_time(launch.there[target]);
             const float confidence = best/(alternatives+other)*chance[target]*trust(arrives);
             const int receiver = target/Moment::EACH, next = receiver+offset;
             if (notes) notes->future_candidate = next, notes->candidate_weight = confidence;
@@ -888,8 +894,9 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     if (!m.had_it) m.got_at = now;
     const GamePlan& g = team.plan; const Ratings& r = s.rated; float fresh = std::exp(-(now-m.turned_over_at)/4), later = W.later*2*g.tempo;
     const Taste taste{(1.6f-1.2f*g.directness)*(1+fresh*(.6f-1.2f*g.on_win)), 0}; float bx = m.sees.ball_x, by = m.sees.ball_y;
-    Moment a, b; a.imagine(moment(m, n, s.me, .15f, s.me, {bx, by}, .15f), taste, r.passing, coming ? coming->unclean : 0); bool still = m.sees.restart || a.s.safe;
+    Moment a, b; pass_scene(a, m, n, s.me, s.me, taste, r.passing, coming ? coming->unclean : 0); bool still = m.sees.restart || a.s.safe;
     float chance[Moment::WAYS], good[Moment::WAYS], harm[Moment::WAYS], hurry = a.hurried(); a.weigh(chance, good, harm);
+    const float as_it_is = a.weighed_worth(chance, good, harm);
     for (int w = 0; w < Moment::CARRY; w++) chance[w] *= is_there(n.doubt[w/Moment::EACH]);
     Option o[64]; uint32_t slots[64]; float ends[64]; int k = 0;       // ends: s until each has come off
     // Pass slots are the existing receiver/variant indices, not their rank or filtered list index.
@@ -897,7 +904,6 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     auto add = [&](uint32_t slot, Kind kind, int who, float x, float y, float likely, float gain, float end = 0) {
         int i = offer(o, slots, k, {kind, int8_t(who), x, y, likely, gain, gain, 0, 0}, slot); if (i >= 0) ends[i] = end; return i;
     };
-    const float as_it_is = a.worth();
     auto then = [&](float takes, int who, float x, float y, float vx, float vy) {     // how it looks once that has come off, so far as he can tell
         Scene c = moment(m, n, s.me, takes, who, {x, y}, takes);       // whoever has it then has it by this very choice: a mate has only just got it, and he himself kept it because he meant to. Losing it on the way is counted apart
         c.safe = false; c.vx[who] = vx; c.vy[who] = vy; b.imagine(c, taste); const float sure = trust(takes); return (sure*b.worth()+(1-sure)*as_it_is)*std::exp(-later*takes);
@@ -909,7 +915,7 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     // The man who is robbed is still there, 1.5 m from the ball in 251 real tackles (here as near as he runs with it), and on the winner at once. Picturing him running on without it made that look three times as dear as it was (.026 beside .009 in his own third).
     auto robbed_here = [&] { Now r = n; r.x[s.me] = bx-AHEAD_OF_HIM; r.y[s.me] = by; r.vx[s.me] = r.vy[s.me] = 0; b.imagine(moment(m, r, s.me, .7f, SIDE+onto, {bx, by}, .7f), Taste{1, 0}); return taste.loss*b.worth(); };
     const float tackled = still ? harm[Moment::HERE] : robbed_here();
-    auto cut_out = [&](int w) { int who = 0; for (int i = 1; i < SIDE; i++) if (a.stops[i][w] < a.stops[who][w]) who = i; Point at; float when; a.meets(who, w, at, when); return lost(when, who, at.x, at.y); };
+    auto cut_out = [&](int w) { int who = 0; for (int i = 1; i < SIDE; i++) if (a.stops[i][w] < a.stops[who][w]) who = i; Point at; float when; a.meets(who, w, at, when); return lost(a.event_time(when), who, at.x, at.y); };
     float on_him = 9; for (int i = SIDE; i < ALL; i++) on_him = std::min(on_him, soon(a.s.x[i], a.s.y[i], a.s.vx[i], a.s.vy[i], bx, by, ORDINARY.top, ORDINARY.accel));
     auto keeps = [&](float t) {                              // the chance nobody has it off him while he stands on it, or gets himself round, for so long
         return 1-robbed(on_him, t-NOTICE-on_him);
@@ -926,7 +932,7 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     for (int w = 0; w < Moment::CARRY; w++) if (a.on[w] && chance[w] > .08f) ranked[on++] = glance[w] = chance[w]*good[w]-(1-chance[w])*harm[w];
     std::sort(ranked, ranked+on, std::greater<float>()); const float enough = on > THINKS_THROUGH ? ranked[THINKS_THROUGH-1] : -1e9f;
     for (int w = 0; w < Moment::CARRY; w++) if (a.on[w] && chance[w] > .08f && (glance[w] >= enough || m.had_it && w/Moment::EACH == m.doing.who)) {
-        int j = w/Moment::EACH; const float turn = a.round_to(a.tx[w], a.ty[w]), free = turn > 0 ? keeps(turn) : 1; int i = add(w, a.loft[w] > 0 ? Kind::cross : Kind::pass, j, a.tx[w], a.ty[w], free*chance[w], free*(chance[w]*then(a.there[w], j, a.tx[w], a.ty[w], a.s.vx[j]*.5f, a.s.vy[j]*.5f)-(1-chance[w])*cut_out(w))-(1-free)*tackled, a.there[w]); if (i >= 0) ways[i] = w;
+        int j = w/Moment::EACH; const float turn = a.round_to(a.tx[w], a.ty[w]), free = turn > 0 ? keeps(turn) : 1; int i = add(w, a.loft[w] > 0 ? Kind::cross : Kind::pass, j, a.tx[w], a.ty[w], free*chance[w], free*(chance[w]*then(a.event_time(a.there[w]), j, a.tx[w], a.ty[w], a.s.vx[j]*.5f, a.s.vy[j]*.5f)-(1-chance[w])*cut_out(w))-(1-free)*tackled, a.event_time(a.there[w])); if (i >= 0) ways[i] = w;
     }
     const int first_clearance = k;
     // Existing open-space values supply a shortlist, but not a safe ball journey.
@@ -1008,7 +1014,7 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     Option best = choose(m, o, slots, k, spread, coming ? Draw::reception : Draw::possession, r.decision, .22f, current, now, notes); if (current < 0 || best.kind != m.doing.kind || best.who != m.doing.who) m.chosen_at = now;
     m.doing = best;
     if (notes) {
-        note(*notes, 0, .15f, a.s, false); note_press(*notes, a);
+        note(*notes, 0, a.s.since, a.s, false); note_press(*notes, a);
         if (float end = ends[notes->chosen]) note(*notes, 1, end, moment(m, n, s.me, end, best.who, {best.x, best.y}), false);
     }
 }

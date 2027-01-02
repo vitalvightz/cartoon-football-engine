@@ -27,15 +27,17 @@ struct Undo;
 struct Moment {
     static constexpr int EACH = 4, CARRY = SIDE*EACH, HERE = CARRY+5, GROUND = HERE+1, WAYS = 96, STEPS = 4, ROLLS = 2*SIDE;     // for each mate: along the ground or lofted,
                                                                 // to him or ahead of him. GROUND on: 45 spots all over the pitch, for whoever gets there
-    Scene s; Taste taste; float passing, unclean, line; bool onside[SIDE];
+    static constexpr float PREPARE = .15f;    // named-pass preparation, before the turn and flight
+    Scene s; Taste taste; float passing, unclean, line, prepare; bool onside[SIDE];
     bool on[WAYS]; float tx[WAYS], ty[WAYS], takes[WAYS], comes[WAYS], there[WAYS], his[WAYS], long_[WAYS], loft[WAYS], out[CARRY];     // out: how fine a race he can call there, squared, s^2
     float px[STEPS][ROLLS], py[STEPS][ROLLS], when[STEPS][ROLLS];     // points on the way of a ball along the ground, two for each mate: only that one can be cut out before it gets there
     float stops[SIDE][WAYS], room[SIDE][WAYS], behind[SIDE][WAYS], back[SIDE][WAYS], holds[SIDE][WAYS], held_back[SIDE][WAYS], left_to_them[SIDE][WAYS], rush[SIDE], near[SIDE], gets[SIDE][WAYS], since[ALL], goal_far[2][WAYS], goal_near[2][WAYS];     // goal_: how far from their goal, and from ours, each way ends, and exp(-that/80). What each opponent, and for back, held_back, left_to_them and gets each of ours, does to each way
 
-    void imagine(const Scene&, const Taste&, float passing = .75f, float unclean = 0);     // unclean: how much further a pass strays, m for each metre, because he strikes a ball that is still coming at him
+    void imagine(const Scene&, const Taste&, float passing = .75f, float unclean = 0, float preparation = PREPARE);     // unclean: how much further a pass strays, m for each metre, because he strikes a ball that is still coming at him
     void put_back(Undo&);                                       // as it was before the moves made with this undo
     void move(int who, float x, float y, float vx, float vy, Undo* undo = nullptr);     // undo: for anyone but the holder
     float loses(const float* chance) const;                     // the chance the ball is lost in the next couple of seconds, by who is near it and whether anyone is free to take it. chance: from weigh
+    float event_time(float elapsed) const { return s.since+elapsed; } // from the original picture, not the advanced scene
     float round_to(float x, float y) const;                     // s before the man with the ball is turned far enough to play it there
     void meets(int i, int w, Point& at, float& when) const;     // where and when opponent i would best get in the way of it
     float clearance_spread(float distance) const;
@@ -43,9 +45,11 @@ struct Moment {
     float hurried() const;                                      // 0 all the time he wants, 1 none
     // For each way: the chance it comes off, what it is worth if so, and what it costs if not.
     void weigh(float* chance, float* good, float* harm) const;
+    float weighed_worth(const float* chance, const float* good, const float* harm) const;  // unmodified outputs of weigh
     float worth() const;                                        // good ways count most, then the ground that is ours to use next
 private:
-    void ways_to(int mate, Undo*); void goals(int from, int to); void costs() const; void first_there(Undo*); void opponent(int i, int from, int to); void covers(int i, int from, int to); void presses(int i); void open_ground(int i, int from, int to);
+    struct Targets;
+    void ways_to(int mate, Undo*); void goals(int from, int to); void costs() const; void first_there(Undo*); void opponent(int i, int from, int to, const Targets* targets = nullptr); void covers(int i, int from, int to, const Targets* targets = nullptr); void presses(int i); void open_ground(int i, int from, int to);
 public:
     mutable float cost[WAYS], kept_from_us; mutable bool costed = false;      // what losing it there costs, once weighed. It hangs on where our own men are alone, so it lasts while only opponents move.
     mutable KeeperShotCache keeper_shot;         // remembered by exact scene key, not a part of the imagined state
