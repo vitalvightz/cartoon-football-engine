@@ -1,4 +1,4 @@
-# Bounty #3 — shooting under existing perception uncertainty (investigation only)
+# Bounty #3 — shooting under existing perception uncertainty (historical investigation and subsequent approved experiment)
 
 ## Confirmed architectural inconsistency
 
@@ -31,3 +31,9 @@ The one-dimensional reference examined 1,107 mathematical cases (three cover wid
 - No production change or new PR here. #183 factual correction remains independent. This is an evidence-only backup.
 
 Reproduction: run `bounty3_expectation.py` and `bounty3_two_axis.py` in this folder (NumPy/SciPy); compact input files preserve the fields directly used by these scripts from the generated ordinary-match diagnostic. Build the native probe against the actual practice lib for the combined runtime. The compact grid can be regenerated; no protected recordings are included.
+
+## Completion of the separately approved experiment
+
+See [football and final gate evidence](FOOTBALL.md) and [exact numerical reuse](CACHE.md). The user approved an isolated runtime experiment after this investigation; the original point-estimate bug is corrected using the existing variance and shot kernel. The optimised candidate passes 106.62% fixed CPU and all 65 practice regressions; all 320 per-seed cached outcomes are byte-identical to the uncached candidate, and 20 complete match trajectories plus 64 complete professional replay trajectories/1,249 note menus are exact. The 320 candidate versus Mainn comparison does not establish better match performance. Adverse association tracing and remaining loose-ball/protection limitations are documented. Independent review/CI and explicit merge approval are still required.
+
+The 12 complete ordinary underlying recordings (six matched seeds × two variants) and all 12 full direct/alternate thought-menu streams were backed up to the owner's Library with the exact seed/variant names. The analysis/trace/render scripts and compact summaries here allow recreation and extension. No protected match data was opened.

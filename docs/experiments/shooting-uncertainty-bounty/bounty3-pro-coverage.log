@@ -1,0 +1,11 @@
+same held actual player and release horizon, fixed baseline aim 107 thoughts 26 passages
+all 107
+nominal MAE 0.26021 RMSE 0.36053 bias -0.2291
+expected MAE 0.23191 RMSE 0.31019 bias -0.20763
+var>=1 descriptive 55
+nominal MAE 0.33301 RMSE 0.4326 bias -0.306
+expected MAE 0.27836 RMSE 0.36143 bias -0.25215
+var<1 descriptive 52
+nominal MAE 0.18321 RMSE 0.26366 bias -0.14777
+expected MAE 0.18278 RMSE 0.24456 bias -0.16055
+improved 69 worsened 38
