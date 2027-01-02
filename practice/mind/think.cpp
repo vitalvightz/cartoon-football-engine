@@ -916,8 +916,7 @@ static void with_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, float 
     auto robbed_here = [&] { Now r = n; r.x[s.me] = bx-AHEAD_OF_HIM; r.y[s.me] = by; r.vx[s.me] = r.vy[s.me] = 0; b.imagine(moment(m, r, s.me, .7f, SIDE+onto, {bx, by}, .7f), Taste{1, 0}); return taste.loss*b.worth(); };
     const float tackled = still ? harm[Moment::HERE] : robbed_here();
     auto cut_out = [&](int w) { int who = 0; for (int i = 1; i < SIDE; i++) if (a.stops[i][w] < a.stops[who][w]) who = i; Point at; float when; a.meets(who, w, at, when); return lost(a.event_time(when), who, at.x, at.y); };
-    float on_him = 9;
-    for (int i = 0; i < SIDE; i++) on_him = std::min(on_him, a.room[i][Moment::HERE]);
+    float on_him = 9; for (int i = SIDE; i < ALL; i++) on_him = std::min(on_him, soon(a.s.x[i], a.s.y[i], a.s.vx[i], a.s.vy[i], bx, by, ORDINARY.top, ORDINARY.accel));
     auto keeps = [&](float t) {                              // the chance nobody has it off him while he stands on it, or gets himself round, for so long
         return 1-robbed(on_him, t-NOTICE-on_him);
     };
