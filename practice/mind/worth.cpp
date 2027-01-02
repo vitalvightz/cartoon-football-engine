@@ -1,4 +1,5 @@
 #include "worth.hpp"
+#include "sight.hpp"
 #include <algorithm>
 
 namespace mind {
@@ -55,32 +56,67 @@ static double uncertain_width(double off, double cover, double sd) {
     }
     return sum;
 }
-// The reach grows linearly with flight time until capped. Use exact mass in
-// each of the original ray/reach intervals; only the changing-width interval
-// needs its conditional mean arrival position. No extra risk or movement model.
-static double uncertain_keeper(double along, double off, double len, double sd) {
-    const double end = len+1;
-    const double edge[] = {.3, std::min(end,24*.24), std::min(end,24*(.24+1.6/6)), end};
+// Keep the fitted stationary dive envelope. Only the difference between
+// moving and stationary legs changes its centre and width; do not give a
+// running keeper a second full allowance of running distance.
+struct KeeperReach { double centre, width; };
+static KeeperReach keeper_reach(double along, double len, double forward, double lateral) {
+    const double has = std::min((len+1)/24, std::max(0.,along)/(24-std::clamp(forward,-double(ORDINARY.top),double(ORDINARY.top))));
+    const double width = keeper_width(24*has);
+    if (lateral == 0) return {0,width};
+    const float reaction = std::min(float(has),.24f), after = std::max(0.f,float(has)-reaction);
+    const float observed = float(lateral)*std::exp(-reaction/KEEPS), coast = float(lateral)*carries(reaction);
+    float right=0,left=0,rest=0, vr=observed, vl=-observed, vz=0;
+    for(int i=0;i<3;++i) {
+        run_on(after/3,ORDINARY,ORDINARY.top,vr,right);
+        run_on(after/3,ORDINARY,ORDINARY.top,vl,left);
+        run_on(after/3,ORDINARY,ORDINARY.top,vz,rest);
+    }
+    return {coast+(right-left)*.5f,std::max(0.,width+(right+left)*.5-rest)};
+}
+// Use the same longitudinal uncertainty intervals and lateral integration.
+// For a moving keeper the changing reach within each interval is represented
+// by the conditional mean crossing time, just as for the old growing width.
+static double uncertain_keeper(double along, double off, double len, double sd, double forward = 0, double lateral = 0) {
+    const double end = len+1, speed=24-std::clamp(forward,-double(ORDINARY.top),double(ORDINARY.top));
+    const double edge[] = {.3, std::min(end,speed*.24), std::min(end,speed*(.24+1.6/6)), end};
     double sum = 0;
     for (int i=0; i<3; ++i) {
         if (edge[i+1] <= edge[i]) continue;
         const double lo=(edge[i]-along)/sd, hi=(edge[i+1]-along)/sd;
         const double mass=normal_part(lo,hi); if (mass <= 0) continue;
         double at=(edge[i]+edge[i+1])*.5;
-        if (i==1) at=std::clamp(along+sd*(std::exp(-.5*lo*lo)-std::exp(-.5*hi*hi))*.3989422804014326779/mass,edge[i],edge[i+1]);
-        sum+=mass*uncertain_width(off,keeper_width(at),sd);
+        if (i==1 || forward != 0 || lateral != 0) at=std::clamp(along+sd*(std::exp(-.5*lo*lo)-std::exp(-.5*hi*hi))*.3989422804014326779/mass,edge[i],edge[i+1]);
+        const KeeperReach r=keeper_reach(at,len,forward,lateral);
+        sum+=mass*uncertain_width(std::fabs(off+r.centre),r.width,sd);
     }
     return std::clamp(sum,0.,1.);
 }
-static float shot_at(const Scene& s, float x, float y, float finishing, float hurry, float* at, int end, KeeperShotCache* memo = nullptr) {
+// The scene may already include the initial preparation preview. Turning
+// and the backswing overlap, so only the remaining time is forecast.
+static void shot_release(const Scene& s, float x, float y, float tx, float ty, float prepared,
+    float& kx,float& ky,float& vx,float& vy,float& variance) {
+    if (prepared < 0 || s.safe || s.holder < 0 || s.holder >= SIDE || kx < -50) return;
+    const float dx=tx-x,dy=ty-y,d=std::sqrt(dx*dx+dy*dy)+.1f;
+    const float turn=gets_round(s.vx[s.holder],s.vy[s.holder],dx/d,dy/d);
+    const float t=std::max(0.f,std::max(SWINGS,turn)-prepared);
+    if (t == 0) return;
+    const float on=carries(t);
+    const Point expected=keeps_goal(LONG-x,y,false);
+    kx=clamp(kx+vx*on,0,LONG);ky=clamp(ky+vy*on,0,WIDE);
+    keeper_recover(kx,ky,LONG-expected.x,expected.y,vx,vy,t,on);
+    vx*=std::exp(-t/KEEPS);vy*=std::exp(-t/KEEPS);
+    variance+=strays_by(t);
+}
+static float shot_at(const Scene& s, float x, float y, float finishing, float hurry, float* at, int end, KeeperShotCache* memo = nullptr, float prepared = -1) {
     float d = far(x, y, LONG, MIDDLE); if (at) *at = MIDDLE; if (d > SHOT_RANGE) return 0;
     float angle = .12f+.24f*(1-finishing)+.10f*hurry, best = 0;       // how far a shot in a match strays: a moving ball, a run, a man on him
-    const bool uncertain = s.x[SIDE] > -50 && s.unsure[SIDE] > 0;
+    const bool keeper_present = s.x[SIDE] > -50;
     bool reuse = false;
-    if (memo && uncertain) {
-        const float key[] = {x,y,s.x[SIDE],s.y[SIDE],s.unsure[SIDE]};
-        reuse = memo->valid && std::equal(key,key+5,memo->key);
-        if (!reuse) { std::copy(key,key+5,memo->key); std::fill(memo->open,memo->open+4,1.f); memo->valid = true; }
+    if (memo && keeper_present) {
+        const float key[] = {x,y,s.x[SIDE],s.y[SIDE],s.unsure[SIDE],s.vx[SIDE],s.vy[SIDE],prepared,s.holder >= 0 ? s.vx[s.holder] : 0,s.holder >= 0 ? s.vy[s.holder] : 0,float(s.safe)};
+        reuse = memo->valid && std::equal(key,key+11,memo->key);
+        if (!reuse) { std::copy(key,key+11,memo->key); std::fill(memo->open,memo->open+4,1.f); memo->valid = true; }
     }
     int which=0;
     for (float aim : {-2.9f, -1.4f, 1.4f, 2.9f}) {
@@ -92,14 +128,29 @@ static float shot_at(const Scene& s, float x, float y, float finishing, float hu
         float open = 1;
         for (int i = SIDE; i < end; i++) {
             float along = ((s.x[i]-x)*dx+(s.y[i]-y)*dy)/len, off = std::fabs((s.x[i]-x)*dy-(s.y[i]-y)*dx)/len;
-            if (i == SIDE && uncertain) {
+            if (i == SIDE && keeper_present) {
                 if (reuse) { open *= memo->open[lane]; continue; }
-                const double sd = std::sqrt(double(s.unsure[i]))*(len-1e-3f)/len;
-                if (sd > 0) {
-                    const float keeps_out = 1-.8f*float(uncertain_keeper(along,off,len,sd));
-                    if (memo) memo->open[lane] = keeps_out;
-                    open *= keeps_out; continue;
+                float kx=s.x[i],ky=s.y[i],vx=s.vx[i],vy=s.vy[i],variance=s.unsure[i];
+                if (s.safe) vx=vy=0; // restart picture already assumes the keeper is set
+                shot_release(s,x,y,LONG,ty,prepared,kx,ky,vx,vy,variance);
+                const double forward=(vx*dx+vy*dy)/len,lateral=(vx*dy-vy*dx)/len;
+                const double a=((kx-x)*dx+(ky-y)*dy)/len, o=((kx-x)*dy-(ky-y)*dx)/len;
+                float keeps_out=1;
+                if (variance > 0) {
+                    const double sd=std::sqrt(double(variance))*(len-1e-3f)/len;
+                    if (sd > 0) keeps_out=1-.8f*float(uncertain_keeper(a,o,len,sd,forward,lateral));
+                } else if (a >= .3 && a <= len+1) {
+                    if (forward == 0 && lateral == 0) {
+                        const float has=float(a)/24;
+                        const float width=1.f+clamp((has-.24f)*6,0,1.6f);
+                        keeps_out=1-.8f/(1+std::exp((std::fabs(float(o))-width)/.5f));
+                    } else {
+                        const KeeperReach r=keeper_reach(a,len,forward,lateral);
+                        keeps_out=1-.8f*float(1/(1+std::exp((std::fabs(o+r.centre)-r.width)/.5)));
+                    }
                 }
+                if (memo) memo->open[lane]=keeps_out;
+                open*=keeps_out; continue;
             }
             if (along < .3f || along > len+1) continue;
             float has = along/24;                                       // s before it is level with him
@@ -112,6 +163,9 @@ static float shot_at(const Scene& s, float x, float y, float finishing, float hu
 }
 float shot(const Scene& s, float x, float y, float finishing, float hurry, float* at) {
     return shot_at(s, x, y, finishing, hurry, at, ALL);
+}
+float Moment::shooting(float finishing, float hurry, float* at) const {
+    return shot_at(s,s.ball_x,s.ball_y,finishing,hurry,at,ALL,&keeper_shot,PREPARE-prepare);
 }
 
 // Relative shot danger compared with the keeper already implicit in the fitted
@@ -449,7 +503,7 @@ float Moment::weighed_worth(const float* chance, const float* good, const float*
         Found best{0, 0, 0}; for (int k = w; k < w+(w < CARRY ? EACH : 1); k++) { float v = on[k] ? chance[k]*good[k]-(1-chance[k])*harm[k] : 0; if (v > best.v) best = {v, tx[k], ty[k]}; }
         if (best.v > 0) found[n++] = best;
     }
-    if (s.holder >= 0) { float v = shot_at(s, s.ball_x, s.ball_y, .75f, hurry, nullptr, ALL, &keeper_shot); if (v > .01f) found[n++] = {v, LONG, MIDDLE}; }
+    if (s.holder >= 0) { float v = shooting(.75f, hurry, nullptr); if (v > .01f) found[n++] = {v, LONG, MIDDLE}; }
     // More ways out are better, the best most of all; a second one in the same place is hardly another way.
     std::sort(found, found+n, [](const Found& a, const Found& b) { return a.v > b.v; });
     float sum = 0, fx[SIDE+7], fy[SIDE+7]; for (int a = 0; a < n; a++) fx[a] = found[a].x, fy[a] = found[a].y;

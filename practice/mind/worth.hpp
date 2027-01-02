@@ -17,9 +17,9 @@ inline float may_play(float short_of_it, float doubt) { return likely(short_of_i
 float in_his_way(float x, float y, float vx, float vy, float unsure, float px, float py, float goal);     // the chance that somebody is in front of the man with the ball at (px, py), between him and the goal at x = goal
 Scene other_side(const Scene&);             // the same moment from the other end; the holder is lost
 
-// Keeper-only shot-lane openness depends on these five exact scene values,
+// Keeper-only shot-lane openness depends on these exact scene values,
 // not on which other player Moment::move has temporarily moved.
-struct KeeperShotCache { float key[5], open[4]; bool valid = false; };
+struct KeeperShotCache { float key[11], open[4]; bool valid = false; };
 
 struct Undo;
 // A scene and everything its holder could do next. Moving one player changes only what he has a part in, so trying out
@@ -38,6 +38,7 @@ struct Moment {
     void move(int who, float x, float y, float vx, float vy, Undo* undo = nullptr);     // undo: for anyone but the holder
     float loses(const float* chance) const;                     // the chance the ball is lost in the next couple of seconds, by who is near it and whether anyone is free to take it. chance: from weigh
     float event_time(float elapsed) const { return s.since+elapsed; } // from the original picture, not the advanced scene
+    float shooting(float finishing, float hurried, float* aim = nullptr) const;
     float round_to(float x, float y) const;                     // s before the man with the ball is turned far enough to play it there
     void meets(int i, int w, Point& at, float& when) const;     // where and when opponent i would best get in the way of it
     float clearance_spread(float distance) const;
