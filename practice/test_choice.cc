@@ -553,8 +553,53 @@ static void shared_recovery_value() {
     }
 }
 
+// Bounty 4: pressing and continuing possession keep the original .9/1.6s
+// pictures. A later attacking reception uses its arrival clock, but only
+// influences movement in proportion to its existing confidence.
+static void attacking_arrival_forecast() {
+    for (bool mirror : {false,true}) {
+        Mind m; begin(m,17); m.holder=6; m.side_on_ball=1;
+        Now n{}; float xy[ALL][2]={{5,34},{55,57},{55,43},{55,23},{55,11},{49,56},{25,34},{49,12},{42,53},{48,34},{62,17},
+          {100,34},{85,9},{85,23},{85,43},{85,60},{68,10},{75,28},{75,42},{68,58},{90,32},{90,48}};
+        for(int i=0;i<ALL;i++){m.sees.playing[i]=true;n.x[i]=xy[i][0];n.y[i]=mirror?WIDE-xy[i][1]:xy[i][1];}
+        m.sees.ball_x=n.x[6];m.sees.ball_y=n.y[6];
+        Self s{};s.me=8;s.x=n.x[8];s.y=n.y[8];s.legs=ORDINARY;s.rated.off_the_ball=.75f;s.rated.teamwork=.75f;s.rated.work_rate=.75f;
+        TeamPlan team{};team.plan={.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f};m.place_x=42;m.place_y=s.y;
+        for(int i=1;i<SIDE;i++){team.with.dx[i]=n.x[i]-s.x;team.with.dy[i]=n.y[i]-s.y;team.without.dx[i]=team.with.dx[i];team.without.dy[i]=team.with.dy[i];}
+        const Taste taste{1,.05f,false};Moment launch;launch.imagine(moment(m,n,s.me,.15f,m.holder,{m.sees.ball_x,m.sees.ball_y},.15f),taste);
+        float chance[Moment::WAYS],good[Moment::WAYS],harm[Moment::WAYS];launch.weigh(chance,good,harm);
+        int best=NOBODY;float value=0,early=0;
+        for(int i=0;i<Moment::CARRY;i++)if(launch.on[i] && i/Moment::EACH!=s.me && launch.loft[i]==0){float q=chance[i]*is_there(n.doubt[i/Moment::EACH])*good[i]-(1-chance[i]*is_there(n.doubt[i/Moment::EACH]))*harm[i];if(q>value)value=q,best=i;if(.15f+launch.there[i]<=AHEAD[1])early=std::max(early,q);}
+        assert(best!=NOBODY);float arrival=.15f+launch.there[best];
+        std::printf("Arrival support mirror %d target %d time %.6f gain %.7f timely %.7f\n",mirror,best/Moment::EACH,arrival,value,early);
+        assert(arrival>AHEAD[1] && value>early);
+        Notes notes{};Shout shout{};without_it(m,s,team,n,0,shout,&notes,true);
+        assert(notes.future_holder==best/Moment::EACH && notes.future_weight>0 && notes.future_weight<=trust(arrival));
+        assert(notes.when[0]==AHEAD[0] && notes.when[1]==arrival && notes.next_holder[1]==best/Moment::EACH);
+        auto hold=moment(m,n,s.me,AHEAD[1],6,{n.x[6],n.y[6]});auto receive=moment(m,n,s.me,AHEAD[1],best/Moment::EACH,{launch.tx[best],launch.ty[best]},arrival);
+        assert(hold.since==AHEAD[1] && receive.since==arrival && receive.late>0);
+        Imagined im{}; im.worth_it[0]=true; im.taste[0]=taste;
+        im.at[0][0].imagine(moment(m,n,s.me,AHEAD[0],6,{n.x[6],n.y[6]}),taste);im.at[0][1].imagine(hold,taste);
+        Moment w,b;b.imagine(receive,taste);w.imagine(hold,taste);
+        Way way(s,s.x+15,s.y,.6f);float base=imagine(im,s,way,1);float no=imagine(im,s,way,1,nullptr,nullptr,&w,1),yes=imagine(im,s,way,1,nullptr,nullptr,&b,1);
+        float blend=imagine(im,s,way,1,nullptr,nullptr,&b,.2f);assert(std::abs(blend-(base+.2f*(yes-no)))<1e-6f);
+        assert(imagine(im,s,way,1,nullptr,nullptr,&w,1)==base);
+        assert(imagine(im,s,way,1,nullptr,nullptr,&b,0)==base);
+        // At a known role point the closest teammate is read from each
+        // unmirrored attacking scene, never from the fixed one-second picture.
+        const Point home{s.x,s.y};Places jobs(m,s,team,n,true,home,&receive);float d=1e6f;
+        for(int i=1;i<SIDE;i++)if(i!=s.me && m.sees.playing[i]){float dx=receive.x[i]-jobs.x[9],dy=receive.y[i]-jobs.y[9];d=std::min(d,dx*dx+dy*dy);}
+        assert(jobs.near[9]==d && jobs.unavoidable[9]==0);
+        // An opponent with longer options still uses the original pressing horizon.
+        Mind dm; begin(dm,17);dm.holder=SIDE+6;dm.side_on_ball=-1;dm.sees.ball_x=n.x[dm.holder];dm.sees.ball_y=n.y[dm.holder];dm.place_x=s.x;dm.place_y=s.y;
+        for(bool& playing:dm.sees.playing)playing=true;
+        Notes def{};Shout ds{};without_it(dm,s,team,n,0,ds,&def,true);
+        assert(def.when[0]==AHEAD[0] && def.when[1]==AHEAD[1]);
+    }
+}
 int main() {
     shared_recovery_value();
+    attacking_arrival_forecast();
     keeper_shot_cache_exact();
     goalkeeper_shot_uncertainty();
     tackle_outcomes();

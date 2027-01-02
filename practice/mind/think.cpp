@@ -295,18 +295,19 @@ struct Places {
     float x[ALL], y[ALL], near[ALL], counts[ALL]; int n = SIDE;       // near: square of how far the closest team-mate will be. From SIDE on: their men, from 2 m goal side of them
     float unavoidable[SIDE]{};       // squared nominal gap when this role is beyond direct reach
     float mine_x, mine_y, kept;        // his own, and what is left open with him in it
-    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine, const Scene* defence = nullptr) : mine_x(mine.x), mine_y(mine.y) {
+    Places(const Mind& m, const Self& s, const TeamPlan& team, const Now& now, bool ours, Point mine, const Scene* scene = nullptr) : mine_x(mine.x), mine_y(mine.y) {
         const Shape& shape = ours ? team.with : team.without;
         float sum = 0;
         const float on = carries(1), men = W.men*(.25f+s.rated.marking);
-        const float ball = defence ? far(LONG-defence->ball_x, WIDE-defence->ball_y, 0, MIDDLE)
-                                   : far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE);
-        // Defensive scenes face the other way. Use each man's one forecast
-        // location for all jobs, including the role he leaves to press.
+        const float ball = scene && !ours ? far(LONG-scene->ball_x, WIDE-scene->ball_y, 0, MIDDLE)
+                                          : far(m.sees.ball_x, m.sees.ball_y, 0, MIDDLE);
+        // Conditional scenes share the same teammate positions as tactical value.
+        // Defensive scenes face the other way; attacking ones already face goal.
         auto at = [&](int i) -> Point {
-            if (!defence) return {now.x[i]+now.vx[i]*on, now.y[i]+now.vy[i]*on};
+            if (!scene) return {now.x[i]+now.vx[i]*on, now.y[i]+now.vy[i]*on};
+            if (ours) return {scene->x[i], scene->y[i]};
             int j = (i+SIDE)%ALL;
-            return {LONG-defence->x[j], WIDE-defence->y[j]};
+            return {LONG-scene->x[j], WIDE-scene->y[j]};
         };
         auto looked_after = [&](int p) {
             near[p] = 1e6f;
@@ -316,15 +317,15 @@ struct Places {
                 near[p] = std::min(near[p], dx*dx+dy*dy);
             }
         };
-        const int carrier = defence ? SIDE+defence->holder : m.holder;
+        const int carrier = scene && !ours ? SIDE+scene->holder : m.holder;
         for (int p = 1; p < SIDE; p++) {
             x[p] = clamp(mine.x+shape.dx[p]-shape.dx[s.me], 2, 103); y[p] = clamp(mine.y+shape.dy[p]-shape.dy[s.me], 1, 67); looked_after(p);
             // A distant vacancy cannot pay for this move if even a direct
             // run would arrive after the event. Keep the full cost of leaving
             // a gap and the same competing teammate and marking forecasts.
             // A present-position comparison has no future run to predict.
-            if (defence && defence->late > 0 && p != s.me &&
-                soon(s.x, s.y, s.vx, s.vy, x[p], y[p], s.legs.top, s.legs.accel) > defence->since) {
+            if (scene && !ours && scene->late > 0 && p != s.me &&
+                soon(s.x, s.y, s.vx, s.vy, x[p], y[p], s.legs.top, s.legs.accel) > scene->since) {
                 const float dx = mine.x-x[p], dy = mine.y-y[p];
                 unavoidable[p] = std::min(near[p], dx*dx+dy*dy);
             }
@@ -565,7 +566,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
                 chance[w] *= is_there(n.doubt[j+offset]);
                 const float q = chance[w]*good[w]-(1-chance[w])*harm[w];
                 value = std::max(value, q); // all receivers, including me, still compete for confidence
-                if (j+offset != s.me && launch.loft[w] == 0 && .15f+launch.there[w] <= AHEAD[1] && q > best
+                if (j+offset != s.me && launch.loft[w] == 0 && (!next_shooter || .15f+launch.there[w] <= AHEAD[1]) && q > best
                     && (!next_shooter || shot(launch.s, launch.tx[w], launch.ty[w], .75f, 0, nullptr) > 0))
                     best = q, target = w; // rank only eligible extra holders, not the direct pass
             }
@@ -594,7 +595,11 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
     const Places places(m, s, team, n, m.side_on_ball > 0, {m.place_x, m.place_y}); std::optional<Places> if_lost; if (back > .02f) if_lost.emplace(m, s, team, n, false, belongs(m, s, team, n, false));
     auto costs = [&](float x, float y) { const float c = places.costs(!s.me, x, y); return if_lost ? c+back*(if_lost->costs(!s.me, x, y)-c) : c; };
     // Cache shared conditional coverage once per picture, not once per option.
-    std::optional<Places> coverage[2], after_pass;
+    std::optional<Places> coverage[2], after_pass, event_receive;
+    if (mine && successor && successor->s.since > AHEAD[1]) {
+        const Point home{m.place_x,m.place_y};
+        event_receive.emplace(m,s,team,n,true,home,&successor->s);
+    }
     if (im.worth_it[1]) {
         const Point home = m.side_on_ball > 0 ? belongs(m, s, team, n, false) : Point{m.place_x, m.place_y};
         for (int h = 0; h < 2; h++) {
@@ -620,7 +625,16 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
         for (int h = 0; h < 2; h++) {
             const float p = outcome.possession;
             if (!coverage[h]) {
-                open += .5f*costs(way.x[h], way.y[h]);
+                if (h && event_receive && kind==Kind::go) {
+                    float px,py,pv;way.at(s,h,successor->s.since,px,py,pv);
+                    // The later event is only one possible outcome. Keep
+                    // the ordinary no-transfer cost at its own sample time.
+                    // The receiving branch uses the same arrival as tactical value.
+                    const float c=costs(way.x[h],way.y[h]);
+                    float after=event_receive->costs(false,px,py);
+                    if(if_lost)after+=back*(if_lost->costs(false,way.x[h],way.y[h])-after);
+                    open += .5f*(c+future_weight*(after-c));
+                } else open += .5f*costs(way.x[h], way.y[h]);
                 continue;
             }
             auto debt = [&](const Places& jobs, const Scene& scene) {
@@ -751,7 +765,7 @@ static void without_it(Mind& m, const Self& s, const TeamPlan& team, Now& n, flo
     }
     if (explains && attacking && best.kind == Kind::go) imagine(im, s, Way(s, best.x, best.y, best.pace), p_without, &m.why);
     if (notes) {
-        const Way way(s, best.x, best.y, best.pace); int side = p_without > .5f ? 0 : 1; for (int h = 0; h < 2; h++) { note(*notes, h, AHEAD[h], im.at[side][h].s, side); notes->next_x[h][s.me] = way.x[h]; notes->next_y[h][s.me] = way.y[h]; }
+        const Way way(s,best.x,best.y,best.pace);int side=p_without>.5f?0:1;for(int h=0;h<2;h++){const bool reception=h && event_receive && !side; const Scene& scene=reception ? successor->s : im.at[side][h].s;float t=reception ? scene.since : AHEAD[h];note(*notes,h,t,scene,side);float px,py,pv;way.at(s,h,t,px,py,pv);notes->next_x[h][s.me]=px;notes->next_y[h][s.me]=py;}
         if (im.worth_it[0]) note_press(*notes, im.at[0][0]);
         if (im.worth_it[1]) note_risks(*notes, im.at[1][0]);
     }
