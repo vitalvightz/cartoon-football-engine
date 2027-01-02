@@ -168,7 +168,7 @@ One effect each, so nothing is counted twice.
 
 ## How we'll know it's right
 
-Written down before anything is built. The exact ratings and tolerances go in the owning [benchmark evidence](BENCHMARKS.md#case-specific-acceptance-criteria-and-measurements) when it is. The changes are how much one study's
+Written down before anything is built. The exact ratings and tolerances go in the owning [benchmark evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/BENCHMARKS.md#case-specific-acceptance-criteria-and-measurements) when it is. The changes are how much one study's
 style scores moved against its level-score, home average, so match the **direction** and rough size.
 
 | Check | Real football |

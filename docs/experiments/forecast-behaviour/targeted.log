@@ -1,7 +1,0 @@
-Forecast covariance: unchanged present means; exact marginal and rebasing checks passed
-1024 seeds: low/high rating non-best 422/285, new epoch changes 472, stronger action wins 1023
-......
-----------------------------------------------------------------------
-Ran 6 tests in 125.913s
-
-OK

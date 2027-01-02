@@ -13,7 +13,7 @@ Detailed evidence is split below. Read the checklist and acceptance first; open 
 
 ## Historical research workflow (completed; do not restart)
 
-[Read the evidence](positions/goalkeeper/HISTORY.md#historical-research-workflow-completed-do-not-restart).
+[Read the evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/positions/goalkeeper/HISTORY.md#historical-research-workflow-completed-do-not-restart).
 
 ## Ordered checklist
 
@@ -93,27 +93,27 @@ The item order mirrors the binding universal checklist. Sections 1–6 are resea
 
 ### Section 1 — Understanding the position
 
-[Read the evidence](positions/goalkeeper/RESEARCH_1_2.md#section-1--understanding-the-position).
+[Read the evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/positions/goalkeeper/RESEARCH_1_2.md#section-1--understanding-the-position).
 
 ### Section 2 — Understanding the game
 
-[Read the evidence](positions/goalkeeper/RESEARCH_1_2.md#section-2--understanding-the-game).
+[Read the evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/positions/goalkeeper/RESEARCH_1_2.md#section-2--understanding-the-game).
 
 ### Section 3 — Perception and anticipation
 
-[Read the evidence](positions/goalkeeper/RESEARCH_3_4.md#section-3--perception-and-anticipation).
+[Read the evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/positions/goalkeeper/RESEARCH_3_4.md#section-3--perception-and-anticipation).
 
 ### Section 4 — Decision-making
 
-[Read the evidence](positions/goalkeeper/RESEARCH_3_4.md#section-4--decision-making).
+[Read the evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/positions/goalkeeper/RESEARCH_3_4.md#section-4--decision-making).
 
 ### Section 5 — Relationships and coordination
 
-[Read the evidence](positions/goalkeeper/RESEARCH_5_6.md#section-5--relationships-and-coordination).
+[Read the evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/positions/goalkeeper/RESEARCH_5_6.md#section-5--relationships-and-coordination).
 
 ### Section 6 — Research and evidence
 
-[Read the evidence](positions/goalkeeper/RESEARCH_5_6.md#section-6--research-and-evidence).
+[Read the evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/positions/goalkeeper/RESEARCH_5_6.md#section-6--research-and-evidence).
 
 ## Section 7 — Architectural audit (code-and-evidence review; controlled goalkeeper validation still required)
 
@@ -147,8 +147,8 @@ The item order mirrors the binding universal checklist. Sections 1–6 are resea
 
 | Proposed change | Evidence / proven gap | Expected controlled result | Dependencies | Status |
 |---|---|---|---|---|
-| D: loss-consequence judgement | Fixed loss location, identical harm despite distinct conditional shot risk | Distinguishes protected/exposed goal; support unchanged | [D evidence](experiments/goalkeeper/D_VALIDATION.md); no physics | Validated, accepted by user |
-| C: next-shooter anticipation | Current-holder scene lacks explicit future shooter; generic receiver risk exists | Credible versus screened weight and judgement, abandoned receiver dropped | [C validation](experiments/goalkeeper/C_VALIDATION.md); no physics | Validated, accepted by user |
+| D: loss-consequence judgement | Fixed loss location, identical harm despite distinct conditional shot risk | Distinguishes protected/exposed goal; support unchanged | [D evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/experiments/goalkeeper/D_VALIDATION.md); no physics | Validated, accepted by user |
+| C: next-shooter anticipation | Current-holder scene lacks explicit future shooter; generic receiver risk exists | Credible versus screened weight and judgement, abandoned receiver dropped | [C validation](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/experiments/goalkeeper/C_VALIDATION.md); no physics | Validated, accepted by user |
 
 ### 8.4 — Real-football comparison and foundational acceptance (31 December 2026)
 
@@ -176,5 +176,5 @@ This closes the checklist using the previously verified research in Sections 1�
 
 ## Checkpoint log
 
-[Read the evidence](positions/goalkeeper/HISTORY.md#checkpoint-log).
+[Read the evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/positions/goalkeeper/HISTORY.md#checkpoint-log).
 

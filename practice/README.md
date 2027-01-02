@@ -90,7 +90,7 @@ needs its own `look.cpp` and its own way of carrying an `Option` out, not a seco
 
 Clubs, ratings, formations and positions; how pace, turning the body and tiredness come from ratings; the law of running, braking and turning
 (`movement/stepping.py`); the ball in the air and on the grass; how far passes and shots stray. The tests run the legs and ball beside the game's.
-How hard he starts, stops and turns is set against real players instead ([P1 to P6](../docs/BENCHMARKS.md#the-practice-pitchs-legs)). Every difference is listed in `docs/PRACTICE_VS_ENGINE.md`.
+How hard he starts, stops and turns is set against real players instead ([P1 to P6](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/BENCHMARKS.md#the-practice-pitchs-legs)). Every difference is listed in `docs/PRACTICE_VS_ENGINE.md`.
 
 ## The real matches
 

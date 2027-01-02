@@ -12,9 +12,9 @@
 | 2.3 Starting an attack | yes | **partly:** three of four checks in or within the noise of the real range; gets over halfway too seldom (.13, real .24 to .45) | no |
 | 2.4 Moving it up | yes | **partly:** from deep the ball gets up as far as with real sides; in midfield he goes forward too soon and loses it too often, and rarely switches sides (29 December, step 5's third task) | no |
 | 2.5 Breaking them down | **open** | **partly:** into the box as often as real sides, but against 2 defenders where they have 4; a deep block is no harder to beat; making room for others shows no benefit | no |
-| 2.6 High, middle, deep | yes | **partly:** the dial moves the line, with weaker effects on play. See the [2.6 evidence](history/testing/TEAM_SHAPE.md#defensive-line-height-practice-pitch-step-5-26) | no |
+| 2.6 High, middle, deep | yes | **partly:** the dial moves the line, with weaker effects on play. See the [2.6 evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/testing/TEAM_SHAPE.md#defensive-line-height-practice-pitch-step-5-26) | no |
 | 2.7 Just lost it | yes | **partly:** wins it back in 5 s as often as real sides; where everyone runs is wrong. Better players (85 against 65) win it back in 10.2 s against 12.1, not a sure difference. Styles not compared | no |
-| 2.8 Just won it | yes | **partly:** controlled choices respond to open routes and support. Deep regains still advance slowly in the first seconds. [Evidence](history/testing/TEAM_SHAPE.md#attacking-transitions-practice-pitch-28) | no |
+| 2.8 Just won it | yes | **partly:** controlled choices respond to open routes and support. Deep regains still advance slowly in the first seconds. [Evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/testing/TEAM_SHAPE.md#attacking-transitions-practice-pitch-28) | no |
 
 Results: `practice/RESULTS.md`. The practice pitch: `practice/README.md`.
 
@@ -167,7 +167,7 @@ So no setting of that one weight gives both a press and a shape.
 
 - The **height** dial shifts the preferred shape without the ball, including the midfield. It does not set a player's destination or change the spacing between the preferred places. Each player weighs his place against the attack he sees.
 - A higher line leaves more grass behind it. Staying deep leaves more room upfield. Whether either choice helps depends on pressure on the passer, where a runner can go and when teammates move.
-- The early version could not find a useful retreat when the ball was already behind a high line. The current brain considers longer moves and retreats in the controlled version of that situation. See the [2.6 evidence](history/testing/TEAM_SHAPE.md#defensive-line-height-practice-pitch-step-5-26) for the remaining judgment and coordination limits.
+- The early version could not find a useful retreat when the ball was already behind a high line. The current brain considers longer moves and retreats in the controlled version of that situation. See the [2.6 evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/testing/TEAM_SHAPE.md#defensive-line-height-practice-pitch-step-5-26) for the remaining judgment and coordination limits.
 
 ## 2.7 Just lost it
 
@@ -182,9 +182,9 @@ So no setting of that one weight gives both a press and a shape.
 - So no timer. A counter ends when it stops being the best choice.
 - The **after winning it** dial sets how much losing it again straight away worries this team.
 
-- 30 December: [current transition evidence](history/testing/TEAM_SHAPE.md#attacking-transitions-practice-pitch-28) confirms the direction of open-path, support and safety choices; early deep progression and selected retention remain unresolved. No new counter mechanism or change to the brain.
+- 30 December: [current transition evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/testing/TEAM_SHAPE.md#attacking-transitions-practice-pitch-28) confirms the direction of open-path, support and safety choices; early deep progression and selected retention remain unresolved. No new counter mechanism or change to the brain.
 
-[Runner coverage evidence](history/testing/RUNNER_COVER_AND_COMBINATIONS.md#sharing-responsibility-for-a-runner-practice-pitch-step-6-33) distinguishes changes of nearest defender from changes in lane protection. Quiet-ball runners had more open lanes against practice defenders. The evidence does not tie this to the Step 5 width or line-height gap.
+[Runner coverage evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/testing/RUNNER_COVER_AND_COMBINATIONS.md#sharing-responsibility-for-a-runner-practice-pitch-step-6-33) distinguishes changes of nearest defender from changes in lane protection. Quiet-ball runners had more open lanes against practice defenders. The evidence does not tie this to the Step 5 width or line-height gap.
 
 ## What decides if a team is good together
 
@@ -202,7 +202,7 @@ There is no "teamwork boost" or "chemistry" that improves the team. Eleven good 
 
 ## How we'll know it's right
 
-Expected values are written down before running: for the practice pitch in `practice/experiments.py`, for the full engine in the owning [benchmark evidence](BENCHMARKS.md#case-specific-acceptance-criteria-and-measurements). **None of these may be typed in.**
+Expected values are written down before running: for the practice pitch in `practice/experiments.py`, for the full engine in the owning [benchmark evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/BENCHMARKS.md#case-specific-acceptance-criteria-and-measurements). **None of these may be typed in.**
 
 What each check gave so far is in `practice/RESULTS.md`.
 
@@ -235,7 +235,7 @@ It is written: `practice/mind/`. The game's engine doesn't use it yet.
 
 - **Defending still gives away too much,** and the man on the ball is left too free (`practice/RESULTS.md`). Missing cover (3.1) was tested and is not the main cause.
 - **4.6 defenders goal side where real sides have 5.5** (3.6 before the tenth version). Against the same real attacks ours have as many as real sides, so what is left comes from losing the ball near home: passes cut out close to the passer.
-- **Attacks are too narrow.** The 30 December [width audit](history/testing/TEAM_SHAPE.md#attacking-width-and-spatial-intelligence-practice-pitch-21-24-83) found the largest gap in settled/deep possession, not all compact attacks, and traced inward runs to the generic place price rather than the #112 support belief. Role and anticipation judgment remain open; a deep block is not yet harder to beat.
+- **Attacks are too narrow.** The 30 December [width audit](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/testing/TEAM_SHAPE.md#attacking-width-and-spatial-intelligence-practice-pitch-21-24-83) found the largest gap in settled/deep possession, not all compact attacks, and traced inward runs to the generic place price rather than the #112 support belief. Role and anticipation judgment remain open; a deep block is not yet harder to beat.
 - **Anything with full bodies.** The circles are set against real players; the detailed body starts, stops and turns slower than those.
 - How big each weight is. Set by watching and by some of these numbers.
 

@@ -21,23 +21,23 @@ The research in Sections 1–6 is the specification; foundation checks establish
 | Explicit communication of runner responsibility; recognition of visible pass preparation | Missing/limited; observable information and communication dependencies, not perfect shared plans. |
 | Aerial, contact-dependent marking/tackling, specialist roles and detailed rules | Deferred pending separately approved physical/tactical prerequisites. |
 
-Capability 1 changes only late opponent-held judgement, using the existing credibility calculation, the same immediate threat and costs, and bounded own-keeper recovery in the alternate scene. The brain has no role-labelled defensive runtime; this shared capability is tested with centre-back controls/replays and all players in ordinary matches. [Pre-registered acceptance](experiments/centre-back/professional/EXPECTATIONS.md). [Results](experiments/centre-back/professional/RESULTS.md) and [CPU](experiments/centre-back/professional/CPU.json): exact controlled effect, mixed ordinary/learning outcomes without compelling regression, 106.67% of 4859ec6 vs same-session 105.16% Mainn. User approved retention as judgement, not proven professional match performance; #159 merged at `a6ec17a` after Sandbox success, 13 other Engine jobs passed and all 697 unit-test results matched Mainn's known eight failures/eight errors/seven expected failures. Capability 2 starts from that exact accepted runtime.
+Capability 1 changes only late opponent-held judgement, using the existing credibility calculation, the same immediate threat and costs, and bounded own-keeper recovery in the alternate scene. The brain has no role-labelled defensive runtime; this shared capability is tested with centre-back controls/replays and all players in ordinary matches. [Pre-registered acceptance](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/experiments/centre-back/professional/EXPECTATIONS.md). [Results](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/experiments/centre-back/professional/RESULTS.md) and [CPU](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/experiments/centre-back/professional/CPU.json): exact controlled effect, mixed ordinary/learning outcomes without compelling regression, 106.67% of 4859ec6 vs same-session 105.16% Mainn. User approved retention as judgement, not proven professional match performance; #159 merged at `a6ec17a` after Sandbox success, 13 other Engine jobs passed and all 697 unit-test results matched Mainn's known eight failures/eight errors/seven expected failures. Capability 2 starts from that exact accepted runtime.
 
-**Capability 2:** Section 4.3 and C record that broad candidate search can already cover a runner, but lacks a specific pre-release goal-side receiver option. With capability 1 now supplying one credible predicted receiver, test whether explicitly considering that reachable screen offers useful choices without distorting existing option values and variability. Reuse current 2m goal-side screen and existing movement/price/effort/uncertainty calculations; no new assignment, weight or scene. [Acceptance criteria](experiments/centre-back/receiver-screen/EXPECTATIONS.md). [Results](experiments/centre-back/receiver-screen/RESULTS.md): 48/48 original option values exact; 12 extra options raw best, 21 selected. In 66 eligible learning thoughts, none raw best or selected, one of 64 paths differs by .158m. Fresh 320 paired games inconclusive; 65/65 regressions, 105.80% CPU vs 102.26% in same session. Reject/revert optional search; no further tuning. Capability 1 remains accepted. No next runtime experiment until independent review.
+**Capability 2:** Section 4.3 and C record that broad candidate search can already cover a runner, but lacks a specific pre-release goal-side receiver option. With capability 1 now supplying one credible predicted receiver, test whether explicitly considering that reachable screen offers useful choices without distorting existing option values and variability. Reuse current 2m goal-side screen and existing movement/price/effort/uncertainty calculations; no new assignment, weight or scene. [Acceptance criteria](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/experiments/centre-back/receiver-screen/EXPECTATIONS.md). [Results](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/experiments/centre-back/receiver-screen/RESULTS.md): 48/48 original option values exact; 12 extra options raw best, 21 selected. In 66 eligible learning thoughts, none raw best or selected, one of 64 paths differs by .158m. Fresh 320 paired games inconclusive; 65/65 regressions, 105.80% CPU vs 102.26% in same session. Reject/revert optional search; no further tuning. Capability 1 remains accepted. No next runtime experiment until independent review.
 
 Detailed evidence is split below. Read the checklist and acceptance first; open research or historical investigations only for the specific task.
 
 ## Starting state — 31 December 2026
 
-[Read the evidence](positions/centre-back/HISTORY.md#starting-state--31-december-2026).
+[Read the evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/positions/centre-back/HISTORY.md#starting-state--31-december-2026).
 
 ## Research and review workflow
 
-[Read the evidence](positions/centre-back/HISTORY.md#research-and-review-workflow).
+[Read the evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/positions/centre-back/HISTORY.md#research-and-review-workflow).
 
 ## Prior evidence to preserve — not new centre-back findings
 
-[Read the evidence](positions/centre-back/HISTORY.md#prior-evidence-to-preserve--not-new-centre-back-findings).
+[Read the evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/positions/centre-back/HISTORY.md#prior-evidence-to-preserve--not-new-centre-back-findings).
 
 ## Ordered checklist
 
@@ -98,7 +98,7 @@ The 46 items mirror the binding universal standard. Sections 1–6 research; sec
 - [x] **7.1** Read the relevant [brain map](PLAYER_INTELLIGENCE_MAP.md), body development map in the [roadmap](MASTER_ROADMAP.md) and its linked phase documents, and the current roadmap.
 - [x] **7.2** Trace the actual implementation, its interactions, previous PRs, experiments and regression tests; identify what the brain already understands.
 - [x] **7.3** Identify reusable shared calculations.
-- [x] **7.4** Identify genuinely missing intelligence and recurring football problems attributable to it — [A/B findings, C not triggered](experiments/centre-back/RESULTS.md); B correction approved and validated.
+- [x] **7.4** Identify genuinely missing intelligence and recurring football problems attributable to it — [A/B findings, C not triggered](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/experiments/centre-back/RESULTS.md); B correction approved and validated.
 - [x] **7.5** Identify unfinished physical dependencies.
 - [x] **7.6** Avoid duplicating mechanisms or introducing scripted behaviour.
 
@@ -117,27 +117,27 @@ The 46 items mirror the binding universal standard. Sections 1–6 research; sec
 
 ### Section 1 — Understanding the position (1.1–1.5; researched)
 
-[Read the evidence](positions/centre-back/RESEARCH_1_2.md#section-1--understanding-the-position-1115-researched).
+[Read the evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/positions/centre-back/RESEARCH_1_2.md#section-1--understanding-the-position-1115-researched).
 
 ### Section 2 — Understanding the game (2.1–2.7; researched)
 
-[Read the evidence](positions/centre-back/RESEARCH_1_2.md#section-2--understanding-the-game-2127-researched).
+[Read the evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/positions/centre-back/RESEARCH_1_2.md#section-2--understanding-the-game-2127-researched).
 
 ### Section 3 — Perception and anticipation (3.1–3.5; researched)
 
-[Read the evidence](positions/centre-back/RESEARCH_3_4.md#section-3--perception-and-anticipation-3135-researched).
+[Read the evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/positions/centre-back/RESEARCH_3_4.md#section-3--perception-and-anticipation-3135-researched).
 
 ### Section 4 — Decision-making (4.1–4.5; researched)
 
-[Read the evidence](positions/centre-back/RESEARCH_3_4.md#section-4--decision-making-4145-researched).
+[Read the evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/positions/centre-back/RESEARCH_3_4.md#section-4--decision-making-4145-researched).
 
 ### Section 5 — Relationships and coordination (5.1–5.4; researched)
 
-[Read the evidence](positions/centre-back/RESEARCH_5_6.md#section-5--relationships-and-coordination-5154-researched).
+[Read the evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/positions/centre-back/RESEARCH_5_6.md#section-5--relationships-and-coordination-5154-researched).
 
 ### Section 6 — Research and evidence (6.1–6.6; researched)
 
-[Read the evidence](positions/centre-back/RESEARCH_5_6.md#section-6--research-and-evidence-6166-researched).
+[Read the evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/positions/centre-back/RESEARCH_5_6.md#section-6--research-and-evidence-6166-researched).
 
 ## Section 7 — Architectural audit (source and existing evidence; controlled gap confirmation pending)
 
@@ -159,11 +159,11 @@ User accepted A (already handled), B (corrected and validated) and skipping C (c
 
 | Item | Disposition and evidence |
 |---|---|
-| 8.1 Smallest justified change | **Corrected B:** bound the perceived own goalkeeper's recovery towards the existing target with the existing movement integrator. Preserve coasting velocity and covariance; no new danger score, prediction scene, option, arbitrary weight or physical change. A retained; C skipped. [Exact change](experiments/centre-back/B_VALIDATION.md). |
-| 8.2 Controlled judgement | **Validated:** pre-registered [A/B expectations](experiments/centre-back/PLAN.md) and [B expectations](experiments/centre-back/B_EXPECTATIONS.md); 144 natural starts and 16 tracked starts, exact diagnostic parity. Compare option gains, prices, effort and felt values independently of movement. |
+| 8.1 Smallest justified change | **Corrected B:** bound the perceived own goalkeeper's recovery towards the existing target with the existing movement integrator. Preserve coasting velocity and covariance; no new danger score, prediction scene, option, arbitrary weight or physical change. A retained; C skipped. [Exact change](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/experiments/centre-back/B_VALIDATION.md). |
+| 8.2 Controlled judgement | **Validated:** pre-registered [A/B expectations](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/experiments/centre-back/PLAN.md) and [B expectations](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/experiments/centre-back/B_EXPECTATIONS.md); 144 natural starts and 16 tracked starts, exact diagnostic parity. Compare option gains, prices, effort and felt values independently of movement. |
 | 8.3 Neighbours | **Validated within foundational scope:** 64 other-outfield controls (partner CB, full-back, midfield, advanced player); 60/64 first choices unchanged, four change only when keeper stationary displaced. 176 GK first decisions and 132 available tracked revision queries exact; shared press/cover tests retained. Does not certify collective tactics. |
 | 8.4 Football comparison | **Accepted:** qualitative agreement with existing verified research below, not quantitative match-performance validation. |
-| 8.5 Visual observation | **Completed:** [original paths](experiments/centre-back/PATHS.png) and [B matched paths](experiments/centre-back/B_PATHS.png) inspected; B stationary displaced keeper no longer appears instantly at goal, representative CB protects central threat, correct-position path unchanged. No forced movement or causal outcome claim. |
+| 8.5 Visual observation | **Completed:** [original paths](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/experiments/centre-back/PATHS.png) and [B matched paths](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/experiments/centre-back/B_PATHS.png) inspected; B stationary displaced keeper no longer appears instantly at goal, representative CB protects central threat, correct-position path unchanged. No forced movement or causal outcome claim. |
 | 8.6 Regressions | **Passed:** 65/65 existing practice tests, including mirrored B invariants and prior GK C/D native choices, perception, offside, randomness and decision checks. Browser and detailed-engine CI remain separate merge gates; no new failures allowed. |
 | 8.7 Computing | **Passed:** 96 interleaved 25s starts/version, fixed reference `4859ec6` 175.3s/90min, Mainn 186.3s (106.3%), B 181.3s (103.4%). 6.6 points below 110%; measured −2.9 points across whole runs, not proof the added projection itself speeds up computation. |
 | 8.8 Limitations and maps | **Completed:** resumption conditions below; [brain map](PLAYER_INTELLIGENCE_MAP.md), [roadmap](MASTER_ROADMAP.md) and [benchmark snapshot](BENCHMARKS.md) updated. Await next research handoff. |
@@ -186,7 +186,7 @@ Use only existing verified material from Sections 1–6 and the goalkeeper evide
 | Dependency | Deferred scope / condition to resume |
 |---|---|
 | Detailed body and continuous match (Phases 1–3) | Aerial contests/headers, jumps/landing/rebounds, tackle and block technique, jockeying posture, balance, physical shielding/contact and recovery. Resume only after user approves Unreal/Chaos evaluation and reopens the relevant body/continuous authority gates with reliable movement/contact and one authoritative event stream. Practice ground choices do not validate physical outcomes. |
-| Collective tactical and neighbouring roles (2.2, 2.6–2.8, 3.1–3.4, 3.7, Step 7) | Defensive line synchrony, runner handovers, partner CB/full-back/DM coordination, depth, rest defence and build-up progression. Preserve partial mechanisms and measured gaps in [team shape](history/testing/TEAM_SHAPE.md) and [runner cover](history/testing/RUNNER_COVER_AND_COMBINATIONS.md). Resume after relevant neighbouring foundations and a recurring problem attributable to missing individual judgement or observable communication are demonstrated. No central assignments or revival of rejected proposals without new causal evidence. |
+| Collective tactical and neighbouring roles (2.2, 2.6–2.8, 3.1–3.4, 3.7, Step 7) | Defensive line synchrony, runner handovers, partner CB/full-back/DM coordination, depth, rest defence and build-up progression. Preserve partial mechanisms and measured gaps in [team shape](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/testing/TEAM_SHAPE.md) and [runner cover](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/history/testing/RUNNER_COVER_AND_COMBINATIONS.md). Resume after relevant neighbouring foundations and a recurring problem attributable to missing individual judgement or observable communication are demonstrated. No central assignments or revival of rejected proposals without new causal evidence. |
 | Shared perception, uncertainty and skill calibration (6–9) | Visible preparation/gaze, actual teammate/keeper capability or intent, bounded recovery direction/speed and uncertainty, longer-horizon anticipation and specialist attribute differences. B is an ordinary-legs directional approximation, not a full turning/braking solver or measured goalkeeper movement model. Resume only with a specific recurring fault and representative evidence, authorised shared layers, preserved skill differences and full fixed CPU gate. |
 | Rules and set pieces | Foul/card/advantage trade-offs, handball, reliable legal contact and set-piece duties. Resume only when authoritative physical event/referee evidence and later set-piece/rule phases are approved. |
 | Specialist variants (4.9) and match proof | Covering/stopper, ball-playing, aerial/three-back or manager-specific variants follow approved foundational neighbouring positions and relevant physical/tactical prerequisites. Quantitative match proof waits for representative integrated football, pre-registered criteria, appropriate learning evidence and explicit authorisation before reserved-data checks. |
@@ -195,5 +195,5 @@ Use only existing verified material from Sections 1–6 and the goalkeeper evide
 
 ## Checkpoint log
 
-[Read the evidence](positions/centre-back/HISTORY.md#checkpoint-log).
+[Read the evidence](https://github.com/vitalvightz/cartoon-football-engine/blob/b878b24d8390a8989bf5ea33683d11ea2273aafc/docs/positions/centre-back/HISTORY.md#checkpoint-log).
 

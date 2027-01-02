@@ -66,4 +66,4 @@ Begin with **build-up support in shadow play**. For each scene show the 2D recor
 
 **Lesson and scenario → observed decision and recording → correct alternatives and variations → cause of any misunderstanding → minimal reused change or no change → regressions/CPU as applicable → transfer to tougher play → outstanding issue and next lesson.**
 
-Keep the permanent documents short; detailed recordings and experiments remain in their existing owning directory.
+Keep permanent documents short; link full recordings and experimental evidence from the PR to a verified pinned checkpoint or authorised evidence archive. Do not add generated evidence to Mainn.
